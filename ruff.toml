@@ -1,0 +1,6 @@
+# ruff 설정 (CI와 로컬 공통)
+line-length = 120
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "B"]

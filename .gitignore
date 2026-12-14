@@ -1,0 +1,50 @@
+# 비밀값
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# 실제 설정 (example만 커밋)
+hermes/config.yaml
+
+# 데이터베이스
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+data/
+
+# 모델과 대용량 파일
+*.gguf
+*.safetensors
+*.bin
+models/
+Modelfile.local
+
+# 측정 원본 중 큰 것 (요약 결과는 커밋)
+bench/results/**/raw/
+*.log
+
+# Python / 도구
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+dist/
+build/
+*.egg-info/
+
+# OS / 에디터
+.DS_Store
+.idea/
+.vscode/
+
+# SearXNG 로컬 설정 (secret_key 포함)
+searxng/settings.yml
+
+# 측정 중 복사한 Hermes 내부 로그 폴더 (agent/gateway 로그, 업데이트 영수증 등)
+bench/results/**/*_hermes_logs/
