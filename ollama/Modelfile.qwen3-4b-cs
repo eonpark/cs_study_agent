@@ -1,0 +1,14 @@
+# qwen3-4b-cs: operating model for the cs-study Hermes profile on the Mac.
+# Build: ollama create qwen3-4b-cs -f ollama/Modelfile.qwen3-4b-cs
+#
+# Base: qwen3:4b (Qwen3-4B-Thinking-2507, Q4_K_M). Template and sampling defaults are inherited.
+FROM qwen3:4b
+
+# Context window. Hermes also sends options.num_ctx=65536 (model.ollama_num_ctx); keep both equal.
+PARAMETER num_ctx 65536
+
+# Output cap per request, thinking tokens included.
+# Largest output of a completed request in the 0-stage Hermes runs: 5,598 tokens (p95 <= 2,911);
+# a runaway request reached 13,212+ tokens before it was cancelled.
+# 8192 leaves ~46% headroom over the normal maximum. See docs/results/00-mac-memory-spike.md section 7.6.
+PARAMETER num_predict 8192
