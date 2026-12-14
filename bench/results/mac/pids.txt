@@ -1,0 +1,5 @@
+sample_mem PID 6183 (log bench/results/mac/sample_mem.stderr.log, csv bench/results/mac/mem_spike.csv)
+ollama serve (q8_0) PID 7510 log bench/results/mac/ollama_serve_q8_0.log
+ollama serve (f16) PID 33588 log bench/results/mac/ollama_serve_f16.log
+ollama serve (q8_0) PID 64985 log bench/results/mac/ollama_serve_q8_0.log
+ollama serve (f16) PID 83801 log bench/results/mac/ollama_serve_f16.log

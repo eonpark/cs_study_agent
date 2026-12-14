@@ -1,0 +1,26 @@
+# 출력 상한 확인 근거 (2026-12-15). 임시 모델 qwen3-4b-cs-cuttest = qwen3-4b-cs + PARAMETER num_predict 300
+# 질문: cs-study chat -Q -m qwen3-4b-cs-cuttest -q "프로세스와 스레드의 차이를 두 문장으로 설명해 줘."
+# 원본: Hermes ~/.hermes/profiles/cs-study/logs/agent.log, Ollama 서버 로그(bench/results/mac/hermes/ollama_serve_cap.log, 커밋 제외)
+
+## Ollama 서버 로그 (해당 시간대의 생성 결과와 요청)
+slot print_timing: id  0 | task 2106 | prompt eval time =   10878.45 ms /  1696 tokens (    6.41 ms per token,   155.90 tokens per second)
+slot print_timing: id  0 | task 2106 |        eval time =   17627.28 ms /   300 tokens (   58.95 ms per token,    16.96 tokens per second)
+slot      release: id  0 | task 2106 | stop processing: n_tokens = 4326, truncated = 0
+[GIN] 2026/12/15 - 00:14:40 | 200 |   28.99s |       127.0.0.1 | POST     "/v1/chat/completions"
+slot print_timing: id  0 | task 2410 | prompt eval time =     631.58 ms /    41 tokens (   15.40 ms per token,    64.92 tokens per second)
+slot print_timing: id  0 | task 2410 |        eval time =   93958.44 ms /  1741 tokens (   54.00 ms per token,    18.52 tokens per second)
+slot      release: id  0 | task 2410 | stop processing: n_tokens = 5800, truncated = 0
+[GIN] 2026/12/15 - 00:16:18 | 200 |    1m30s |       127.0.0.1 | POST     "/v1/chat/completions"
+
+## Hermes agent.log (세션 local-ee20edc7...)
+2026-12-15 00:14:11,564 INFO [local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f] agent.turn_context: conversation turn: session=local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f model=qwen3-4b-cs-cuttest provider=custom platform=cli history=0 msg='프로세스와 스레드의 차이를 두 문장으로 설명해 줘.'
+2026-12-15 00:14:42,733 INFO [local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f] agent.conversation_loop: API call #1 truncated: finish_reason=length out=300 cap=None model=qwen3-4b-cs-cuttest
+2026-12-15 00:14:42,801 INFO [local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f] agent.conversation_loop: Repaired 1 message-alternation violations before request (session=local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f)
+2026-12-15 00:14:42,816 INFO [local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f] agent.conversation_loop: Re-anchored stale current_turn_user_idx 0 -> 0 (session=local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f)
+2026-12-15 00:16:20,138 INFO [local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f] agent.conversation_loop: API call #1: model=qwen3-4b-cs-cuttest provider=custom in=4060 out=1741 total=5801 latency=97.2s cache=4019/4060 (99%) id=chatcmpl-KNCBOBGLKPK3H3GHOS4YKNQ5UB
+2026-12-15 00:16:20,213 INFO [local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f] agent.prompt_cache_lifecycle.warmer: prompt cache warming stopped: cache economics unavailable (refreshes=0, spent=$0.0000)
+2026-12-15 00:16:21,963 INFO [local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=qwen3-4b-cs-cuttest api_calls=2/9223372036854775807 budget=2/9223372036854775807 tool_turns=0 last_msg_role=assistant response_len=8844 session=local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f
+2026-12-15 00:16:24,177 INFO gateway.run: response ready: platform=local chat=local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f session=agent:cs-study:local:dm:local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f time=132.8s api_calls=2 response=8844 chars
+2026-12-15 00:16:24,326 INFO gateway.platforms.base: [Local] Sending response (8844 chars) to local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f
+2026-12-15 00:16:24,737 INFO cli: CLI cleanup calling memory shutdown for session local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f with 2 message(s)
+2026-12-15 00:16:24,754 INFO cli: CLI cleanup calling memory shutdown for session local-ee20edc756d3c623cf249a71a02e8bee40a6fc76d9f3aa2ebc1111b426d4e03f with 2 message(s)

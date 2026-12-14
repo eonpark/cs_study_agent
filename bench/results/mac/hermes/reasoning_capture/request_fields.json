@@ -1,0 +1,42 @@
+{
+ "default": {
+  "model": "qwen3:4b",
+  "reasoning_effort": "medium",
+  "stream": true,
+  "stream_options": {
+   "include_usage": true
+  },
+  "options": {
+   "num_ctx": 65536
+  },
+  "n_messages": 2,
+  "n_tools": 6
+ },
+ "none": {
+  "model": "qwen3:4b",
+  "reasoning_effort": "none",
+  "stream": true,
+  "stream_options": {
+   "include_usage": true
+  },
+  "options": {
+   "num_ctx": 65536
+  },
+  "think": false,
+  "n_messages": 2,
+  "n_tools": 6
+ },
+ "low": {
+  "model": "qwen3:4b",
+  "reasoning_effort": "low",
+  "stream": true,
+  "stream_options": {
+   "include_usage": true
+  },
+  "options": {
+   "num_ctx": 65536
+  },
+  "n_messages": 2,
+  "n_tools": 6
+ }
+}

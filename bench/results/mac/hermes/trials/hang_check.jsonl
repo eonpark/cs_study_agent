@@ -1,0 +1,22 @@
+{"label":"s1_toolsearch_off_r1","verdict":"ok","rc":0,"start":1797251902,"end":1797252099,"elapsed_s":197}
+{"label":"s1_toolsearch_off_r2","verdict":"ok","rc":0,"start":1797252099,"end":1797252365,"elapsed_s":266}
+{"label":"s1_toolsearch_off_r3","verdict":"ok","rc":0,"start":1797252365,"end":1797252528,"elapsed_s":163}
+{"label":"s2_toolsets_web_file_r1","verdict":"ok","rc":0,"start":1797252606,"end":1797252711,"elapsed_s":105}
+{"label":"s2_toolsets_web_file_r2","verdict":"ok","rc":0,"start":1797252711,"end":1797252866,"elapsed_s":155}
+{"label":"s2_toolsets_web_file_r3","verdict":"ok","rc":0,"start":1797252866,"end":1797253025,"elapsed_s":159}
+{"label":"s3_reasoning_none_r1","verdict":"ok","rc":0,"start":1797253127,"end":1797253310,"elapsed_s":183}
+{"label":"s3_reasoning_none_r2","verdict":"ok","rc":0,"start":1797253310,"end":1797253562,"elapsed_s":252}
+{"label":"s3_reasoning_none_r3","verdict":"ok","rc":0,"start":1797253562,"end":1797253840,"elapsed_s":278}
+{"label":"s3_reasoning_low_r1","verdict":"ok","rc":0,"start":1797253840,"end":1797254024,"elapsed_s":184}
+{"label":"s3_reasoning_low_r2","verdict":"ok","rc":0,"start":1797254024,"end":1797254171,"elapsed_s":147}
+{"label":"s3_reasoning_low_r3","verdict":"ok","rc":0,"start":1797254171,"end":1797254314,"elapsed_s":143}
+{"label":"s3b_reasoning_medium_r1","verdict":"ok","rc":0,"start":1797256896,"end":1797256996,"elapsed_s":100}
+{"label":"s3b_reasoning_medium_r2","verdict":"ok","rc":0,"start":1797256996,"end":1797257117,"elapsed_s":121}
+{"label":"s3b_reasoning_medium_r3","verdict":"stall: query over 600s","start":1797257117,"end":1797257718}
+{"label":"s3b_reasoning_none_r1","verdict":"ok","rc":0,"start":1797257723,"end":1797257868,"elapsed_s":145}
+{"label":"s3b_reasoning_none_r2","verdict":"ok","rc":0,"start":1797257868,"end":1797258049,"elapsed_s":181}
+{"label":"s3b_reasoning_none_r3","verdict":"ok","rc":0,"start":1797258049,"end":1797258222,"elapsed_s":173}
+{"label":"s3b_reasoning_low_r1","verdict":"ok","rc":0,"start":1797258222,"end":1797258490,"elapsed_s":268}
+{"label":"s3b_reasoning_low_r2","verdict":"ok","rc":0,"start":1797258490,"end":1797258552,"elapsed_s":62}
+{"label":"s3b_reasoning_low_r3","verdict":"ok","rc":0,"start":1797258552,"end":1797258651,"elapsed_s":99}
+{"label":"s4_cap8192_r1","verdict":"ok","rc":0,"start":1797261068,"end":1797261234,"elapsed_s":166}

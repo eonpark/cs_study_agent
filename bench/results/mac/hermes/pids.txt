@@ -1,0 +1,8 @@
+ollama serve (q8_0, hermes) PID 6484 log bench/results/mac/hermes/ollama_serve.log
+sample_mem PID 6487 csv bench/results/mac/hermes/mem.csv
+ollama serve (trials) PID 53601 log bench/results/mac/hermes/ollama_serve_trials.log
+sample_mem (trials) PID 53604 csv bench/results/mac/hermes/mem_trials.csv
+ollama serve (step3, request logging) PID 11157 log bench/results/mac/hermes/ollama_serve_step3.log
+ollama serve (s3 rerun) PID 6102 log bench/results/mac/hermes/ollama_serve_s3b.log
+sample_mem (s3 rerun) PID 6106 csv bench/results/mac/hermes/mem_s3b.csv
+ollama serve (output cap) PID 26714 log bench/results/mac/hermes/ollama_serve_cap.log

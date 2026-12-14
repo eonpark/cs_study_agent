@@ -1,0 +1,20 @@
+Prompt-size breakdown (platform=cli, model=qwen3:4b)
+
+  System prompt total :   12,078 B  (11.8 KB, 12,014 chars)
+
+  Major blocks:
+    skills index       :        0 B  (0.0 KB)
+    memory             :        0 B  (0.0 KB)
+    user profile       :        0 B  (0.0 KB)
+
+  Prompt tiers:
+    stable (identity/guidance/skills)   :   10,560 B  (10.3 KB)
+    context (AGENTS.md/cwd files)       :      590 B  (0.6 KB)
+    volatile (memory/profile/timestamp) :      924 B  (0.9 KB)
+
+  Tool schemas         :    6,981 B  (6.8 KB, 6 tools)
+
+  Toolsets by size (tool-schema JSON, largest first):
+    toolset                tools      schema
+    file                       4     5,094 B  (5.0 KB)
+    web                        2     1,875 B  (1.8 KB)
