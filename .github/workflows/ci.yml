@@ -1,0 +1,45 @@
+# CI 골격. PLAN.md §3: ruff + pytest + docker build.
+# 지금은 bench/ 스크립트 검사만 실제로 돈다. mcp_server/가 생기면 아래 단계가 켜진다.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ruff
+        run: |
+          pip install ruff
+          ruff check bench
+      - name: shell syntax
+        run: |
+          for f in bench/*.sh; do bash -n "$f"; done
+
+  test:
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('mcp_server/pyproject.toml') != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: pytest
+        working-directory: mcp_server
+        run: uv run pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('mcp_server/Dockerfile') != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker build
+        run: docker build -t study-mcp:ci mcp_server
