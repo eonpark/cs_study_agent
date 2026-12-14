@@ -337,6 +337,9 @@ cs_study_agent/
   - `enabled_toolsets`는 `web`과 study MCP만
   - `attach_to_session: true`, 타임존 `Asia/Seoul`
 - [ ] `hermes cron run <id>`로 수동 실행해서 검증하고, 스레드 답장에서 `submit_quiz_answers` 호출 확인
+- [ ] cron 작업 실행 시간 상한 설정
+  - 이유: 출력 상한 `num_predict`(`ollama/Modelfile.qwen3-4b-cs`, 8192)는 요청 하나만 막는다. 잘리면 Hermes가 이어 쓰기 요청을 보내므로 한 턴 전체는 막지 못한다(`docs/results/00-mac-memory-spike.md` §7.6, `docs/troubleshooting.md` 3번).
+  - Hermes cron에 작업별 시간 상한 설정이 있는지 **(확인 필요)**. 없으면 cron 바깥에서 실행 시간을 감시하는 방법을 정한다.
 - [ ] gateway를 상시 실행하는 방법 정하기: 맥 `launchd` 또는 Hermes 기본 서비스 방식 **(확인 필요)**
 - [ ] 7일 연속 운영하면서 성공, 실패, 소요 시간을 `docs/results/02-daily-run-log.md`에 기록
 
@@ -480,6 +483,20 @@ GPU 세션 런북(`bench/gpu/runbook.md`):
 - [ ] 후보 1: **#140179** 맥 M2 재현 데이터(설정, 로그, 메모리)를 이슈 댓글로 제공. 원인을 찾으면 `fix/` PR
 - [ ] 후보 2: 0~3단계에서 발견한 문서 오류나 macOS 문제를 `docs/` 또는 `fix/` PR로
 - [ ] 후보 3: 8B와 4B 도구 호출 측정 결과를 `area/local-models` 관련 이슈에 데이터로 공유
+- [ ] 후보 4: **custom 엔드포인트에 출력 상한 미전송, 이어 쓰기 시 `num_predict` 덮어쓰기 추정**
+  - 관찰(Hermes v1.0.3 `0d1146454c1f`, Ollama 0.40.22)
+    - Hermes는 custom(OpenAI 호환) 엔드포인트에 `max_tokens`를 보내지 않는다. 문서(`integrations/providers.md`)에도 그렇게 적혀 있다.
+    - Ollama Modelfile의 `num_predict 300`에 걸려 `finish_reason=length`가 되면 Hermes가 이어 쓰기 요청을 보낸다. 그 요청은 상한을 넘어 1,741토큰을 생성했고, 최종 답에 reasoning 문장이 섞였다.
+  - 재현 절차
+    1. `ollama create qwen3-4b-cs-cuttest`. Modelfile은 `FROM qwen3-4b-cs`와 `PARAMETER num_predict 300`.
+    2. `cs-study` 프로필(provider custom, `base_url http://localhost:11434/v1`)에서 `cs-study chat -Q -m qwen3-4b-cs-cuttest -q "프로세스와 스레드의 차이를 두 문장으로 설명해 줘."`
+    3. Ollama 서버 로그에서 요청별 `eval time ... / N tokens`를 보고, Hermes `agent.log`에서 `API call #1 truncated: finish_reason=length out=300 cap=None`을 확인한다.
+    4. 덮어쓰기 여부 확인 **(확인 필요)**: `OLLAMA_DEBUG_LOG_REQUESTS=1`로 서버를 띄우고, 이어 쓰기 요청 본문에 `max_tokens`가 있는지 본다.
+  - 근거 파일
+    - `bench/results/mac/hermes/cuttest/evidence_num_predict_300.txt`
+    - `docs/results/00-mac-memory-spike.md` §7.6
+    - `docs/troubleshooting.md` 3번
+  - 기존 이슈를 먼저 검색한 뒤, 이슈 댓글 또는 새 이슈로 제출한다.
 - [ ] `study-mcp`를 별도 패키지로 정리하고 README, 사용 예시(Hermes와 다른 MCP 클라이언트) 작성
 
 **완료 기준**
