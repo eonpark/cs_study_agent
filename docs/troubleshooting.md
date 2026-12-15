@@ -106,3 +106,34 @@
   - 이어 쓰기 요청이 상한을 넘은 이유는 Hermes가 이어 쓰기 때 출력 상한을 따로 보내 덮어쓴 것으로 추정한다(확인 필요).
 - 따라서 `num_predict`는 요청 하나의 폭주만 끊는다. 한 턴 전체의 상한은 아니다(이어 쓰기 최대 4회). cron 작업에는 실행 시간 상한을 따로 둔다.
 - 측정 스크립트 `bench/hermes_hang_check.sh`는 `/api/ps` 줄을 빼고 활동을 세도록 고쳤다. 그래야 "서버 로그 180초 정지" 조건이 실제로 동작한다.
+
+## 4. SearXNG가 멈춰 있으면 web_search가 실패한다(`web.keyless_fallback: false`)
+
+**증상**
+- `web_search`가 0.05초 만에 실패하고, 답에 다음 문장이 나온다.
+  `Web search failed: SearXNG at 127.0.0.1:8888 is not running. Start SearXNG with docker-compose up -d ...`
+- `agent.log`:
+  ```
+  WARNING plugins.web.searxng.provider: SearXNG request error: [Errno 61] Connection refused
+  WARNING ... agent.tool_executor: Tool web_search returned error (0.05s): {"success": false, "error": "Could not reach SearXNG at http://127.0.0.1:8888: ..."}
+  ```
+- 같은 설정에서 `web_extract`는 SearXNG가 떠 있어도 "SearXNG is a search-only backend and cannot extract URL content" 오류를 낸다.
+
+**원인**
+- `cs-study` 프로필은 `web.keyless_fallback: false`다. 측정 조건을 고정하고 검색어가 외부 서비스로 나가지 않게 하려고 껐다.
+- 그래서 SearXNG가 실패하면 외부 키 없는 서비스로 넘어가지 않고, 그대로 실패한다. 이 설정이 의도한 동작이다.
+- `web_extract`는 SearXNG가 지원하지 않는다. 키 없는 서비스 순환이 꺼져 추출을 맡을 백엔드가 없다.
+
+**확인 방법**
+```bash
+docker inspect -f '{{.State.Health.Status}}' searxng      # healthy여야 한다
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8888/healthz   # 200
+cs-study config get web | grep -E "search_backend|keyless_fallback"
+```
+
+**대응**
+- `docker compose up -d`로 SearXNG를 다시 띄운다. 헬스체크가 healthy가 될 때까지 기다린 뒤 다시 질문한다.
+- Docker Desktop이 꺼져 있으면 먼저 켠다. 컨테이너는 `restart: unless-stopped`라 Docker가 켜지면 같이 올라온다. 단, 직접 `stop`한 경우에는 자동으로 올라오지 않는다.
+- 추출이 필요하면 `web.extract_backend`를 따로 지정한다(결과 문서 §8.6, 결정 필요).
+- 근거: `docs/results/00-mac-memory-spike.md` §8.6, `bench/results/mac/searxng/fallback_off_evidence.txt`
+
