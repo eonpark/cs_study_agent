@@ -299,8 +299,8 @@ cs_study_agent/
   - (8B, 4B) × (KV f16, q8_0)
   - #140179(q8_0에서 멈춤)가 재현되는지 확인한다.
 - [x] Hermes 설치, `hermes profile create cs-study`, 커스텀 엔드포인트 연결, `hermes prompt-size` 기준값 기록
-- [ ] Docker Desktop 메모리를 4GB로 제한하고 SearXNG를 띄운 뒤 JSON API 확인
-  - SearXNG와 JSON API는 완료(결과 문서 §8). **4GB 제한은 아직 적용 전**(2026-12-15 확인 시 15.6 GiB). 사용자가 직접 변경한다.
+- [x] Docker Desktop 메모리를 4GB로 제한하고 SearXNG를 띄운 뒤 JSON API 확인
+  - SearXNG와 JSON API(결과 문서 §8). 4GB 제한은 `v0.0` 태그 뒤에 적용했다: `MemTotal` 4.08 GiB(설정 4352 MiB, 결과 문서 §8.2)
 - [x] Discord 봇 생성, `DISCORD_ALLOWED_USERS` 설정, 홈 채널 지정(결과 문서 §9)
 - [x] 저장소 뼈대 만들기: `.gitignore`, `.env.example`, README 골격, CI 골격
 
@@ -317,7 +317,7 @@ cs_study_agent/
 | CLI `web_search` 1회 성공 | 충족. `qwen3-4b-cs`, SearXNG 경유, 도구 0.94초 | 같은 문서 §8.4, `bench/results/mac/searxng/hermes_web_search_evidence.txt` |
 | Discord 테스트 메시지 수신 | 충족. 홈 채널 `#일반`에 `hermes send`로 1건, 멘션 질문 답장 수신 | 같은 문서 §9 |
 
-- 남은 일: Docker Desktop 4GB 제한 적용(위 작업 목록). 완료 기준에는 들어 있지 않아 `v0.0`은 막지 않는다.
+- `v0.0` 태그 시점에 남았던 Docker Desktop 4GB 제한은 이후 적용했다(위 작업 목록).
 
 ### 1단계: 학습 기록 MCP 서버 최소 기능 (4~5일) → `v0.1`
 **목표**: 도구 4개를 갖춘 `study-mcp`가 stdio와 Streamable HTTP로 동작하고, Hermes에서 호출된다.
@@ -989,7 +989,8 @@ nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,
 - `main`은 항상 동작하는 상태로 유지한다. 브랜치 보호를 켜서 직접 push를 막고 CI 통과를 필수로 한다.
 - 작업 브랜치 이름은 `feat/…`, `fix/…`, `docs/…`, `bench/…`, `infra/…`, `refactor/…`로 한다. Hermes CONTRIBUTING 규칙에 `bench/`, `infra/`를 더했다.
 - 혼자 작업해도 **PR로 병합**한다(squash merge). PR 본문에는 무엇을, 왜, 어떻게 테스트했는지 쓴다. 이렇게 하면 PR 이력이 그대로 작업 로그가 된다.
-- 단계가 끝날 때마다 태그(`v0.1`…`v1.0`)와 GitHub Release 노트를 남긴다.
+- 단계가 끝날 때마다 annotated 태그(`v0.0`…`v1.0`)를 단다. 태그 메시지에 그 단계의 요약을 적는다.
+- GitHub Release는 `v0.1`부터 만든다. `v0.0`은 태그만 있다(2026-12-15, 환경 구성 단계라 배포할 결과물이 없음).
 
 ### 커밋 메시지 규칙 (Conventional Commits)
 ```
