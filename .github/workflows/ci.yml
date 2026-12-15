@@ -24,7 +24,7 @@ jobs:
           ruff check bench
       - name: shell syntax
         run: |
-          for f in bench/*.sh; do bash -n "$f"; done
+          for f in bench/*.sh scripts/*.sh; do bash -n "$f"; done
       - name: no secret in searxng settings
         # secret_key는 .env의 SEARXNG_SECRET으로만 넣는다.
         run: |
@@ -43,20 +43,29 @@ jobs:
             exit 1
           fi
 
+  # hashFiles()는 job 단위 if:에서 쓸 수 없다(그 시점에는 저장소가 체크아웃되지 않음).
+  # 쓰면 워크플로 파일 전체가 무효가 되어 어떤 job도 돌지 않는다. 그래서 step 단위 if:로 건다.
   test:
     runs-on: ubuntu-latest
-    if: ${{ hashFiles('mcp_server/pyproject.toml') != '' }}
     steps:
       - uses: actions/checkout@v4
+      - name: skip until mcp_server exists
+        if: ${{ hashFiles('mcp_server/pyproject.toml') == '' }}
+        run: echo "mcp_server/pyproject.toml not found; pytest skipped"
       - uses: astral-sh/setup-uv@v5
+        if: ${{ hashFiles('mcp_server/pyproject.toml') != '' }}
       - name: pytest
+        if: ${{ hashFiles('mcp_server/pyproject.toml') != '' }}
         working-directory: mcp_server
         run: uv run pytest
 
   docker:
     runs-on: ubuntu-latest
-    if: ${{ hashFiles('mcp_server/Dockerfile') != '' }}
     steps:
       - uses: actions/checkout@v4
+      - name: skip until mcp_server exists
+        if: ${{ hashFiles('mcp_server/Dockerfile') == '' }}
+        run: echo "mcp_server/Dockerfile not found; docker build skipped"
       - name: docker build
+        if: ${{ hashFiles('mcp_server/Dockerfile') != '' }}
         run: docker build -t study-mcp:ci mcp_server
