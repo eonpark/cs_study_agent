@@ -1,0 +1,3 @@
+Web search failed: SearXNG at 127.0.0.1:8888 is not running. Start SearXNG with `docker-compose up -d` in your Docker setup to resolve this.
+
+session_id: local-d8bd4e5e91cb682876b81425b3d5e6259bd1db7de9c25e778271f57f51771388

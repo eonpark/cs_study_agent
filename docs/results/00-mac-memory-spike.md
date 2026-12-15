@@ -423,3 +423,91 @@ PLAN.md R1의 대안 순서:
 - **결론**
   - `num_predict`는 요청 하나의 폭주는 끊지만, Hermes의 이어 쓰기(최대 4회) 때문에 한 턴 전체의 상한은 되지 않는다.
   - cron 작업에는 실행 시간 상한을 따로 둔다(2단계에서 설정).
+
+## 8. Docker와 SearXNG (2026-12-15)
+
+### 8.1 환경
+
+| 항목 | 값 |
+|---|---|
+| Docker Desktop | 4.26.1 (Engine 24.0.7) |
+| Docker VM 메모리 | **측정 시점 15.6 GiB**(`docker info`의 `MemTotal` 16,758,542,336 바이트). PLAN의 4GB 제한은 아직 적용 전이다. 사용자가 직접 변경한다(아래 8.2) |
+| SearXNG 이미지 | `searxng/searxng:2026.12.12-24d2ed53d`(측정 당시 `latest`와 같은 이미지, `sha256:c4fbafcb…`) |
+| 컨테이너 설정 | `compose.yaml`: `127.0.0.1:8888` → 8080, `mem_limit: 512m`, `/healthz` 헬스체크(30초 간격), 설정 파일은 읽기 전용 마운트 |
+| 비밀값 | `server.secret_key`는 `settings.yml`에 두지 않는다. `.env`의 `SEARXNG_SECRET`을 환경변수로 넣는다(SearXNG `settings_defaults.py`가 `SEARXNG_SECRET`을 읽음). `.env`는 커밋 제외, 권한 600 |
+
+### 8.2 Docker Desktop 메모리 4GB 제한 확인 방법
+
+1. 현재 값 확인: `docker info --format '{{.MemTotal}}'`
+   - 4GB로 제한되면 약 4,1xx,xxx,xxx 바이트(약 3.8~3.9 GiB)가 나온다. VM 커널 예약분만큼 4GiB보다 조금 작다.
+2. 변경(사용자가 직접): Docker Desktop → Settings → Resources → Advanced → Memory limit을 4 GB로 → Apply & restart
+3. 변경 뒤 1번을 다시 실행해 값이 바뀌었는지 확인하고, `docker compose up -d`로 SearXNG가 다시 healthy가 되는지 본다.
+
+### 8.3 JSON API와 엔진
+
+- `curl "http://127.0.0.1:8888/search?q=process+vs+thread&format=json"` → 결과 25건(duckduckgo, google cse). 헬스체크 healthy.
+- 처음 기동 때 `wikipedia`, `wikidata` 엔진이 `general.contact_url`(`SEARXNG_CONTACT_URL`)이 없어 등록되지 않았다. 이 값은 Wikimedia API 요청에 연락처로 붙는다.
+- **켬(같은 날)**: `searxng/settings.yml`의 `general.contact_url`에 이메일 대신 이 저장소 URL(`https://github.com/eonpark/cs_study_agent`)을 넣었다. 재기동 뒤 두 엔진 오류가 사라졌다. 남은 등록 실패(`ahmia`, `torch`)는 Tor 검색 엔진이라 무관하다.
+- CS 검색어 3개 확인(`bench/results/mac/searxng/wikipedia_engine_check.txt`)
+
+| 검색어 | 결과 | Wikipedia 문서 | wikidata 정보상자 |
+|---|---|---|---|
+| `deadlock` | 20 | wikipedia 엔진 결과 1위(`en.wikipedia.org/wiki/Deadlock`) | 있음 |
+| `Completely Fair Scheduler` | 20 | 1위·5위가 Wikipedia(google cse 경유) | 있음(Wikipedia 링크 포함) |
+| `B-tree` | 20 | 10위가 Wikipedia(google cse 경유) | 있음(Wikipedia 링크 포함) |
+
+  - 세 검색어 모두 결과에 Wikipedia가 섞여 나왔다. 다만 wikipedia 엔진 자체 결과는 `deadlock` 1건이다. 나머지 둘은 google cse가 돌려준 Wikipedia URL과 wikidata 정보상자다. wikipedia 엔진은 제목이 정확히 맞는 문서 1건만 돌려준다.
+  - JSON 응답의 `infoboxes`는 Hermes가 쓰지 않는다(`results`만 사용). Hermes 쪽에서 보이는 것은 결과 목록의 Wikipedia URL이다.
+  - 이번 측정 중 duckduckgo는 `CAPTCHA`로 응답하지 않았다(`unresponsive_engines`). 검색 엔진 구성이 회차마다 달라질 수 있다는 뜻이다.
+
+### 8.4 Hermes 연결
+
+- 설정 키(PLAN 부록 1번 확인 완료)
+  - 검색: `web.search_backend`
+  - 추출: `web.extract_backend`
+  - SearXNG 주소: `.env`의 `SEARXNG_URL`
+  - 근거: Hermes v1.0.3 `user-guide/features/web-search.md` "Pair SearXNG with an extract provider"
+- `cs-study` 프로필
+  - `web.search_backend: searxng`, 프로필 `.env`에 `SEARXNG_URL=http://127.0.0.1:8888`
+  - `extract_backend`는 비워 뒀다. PLAN 결정(SearXNG + 키 없는 추출)대로 추출은 키 없는 공용 추출 서비스 순환을 쓴다.
+  - 처음에는 `web.keyless_fallback`, `web.keyless_rescue`가 기본값(true)이라, SearXNG가 실패하면 외부 키 없는 서비스로 넘어갈 수 있었다. 그래서 아래처럼 로그로 SearXNG 사용을 확인했다. 이후 `keyless_fallback`을 껐다(§8.6).
+- **web_search 1회 호출 성공**
+  - 질문 "web_search 도구로 'Linux CFS scheduler'를 검색해서 결과 제목 3개와 URL만 알려줘."
+  - 결과: 도구 호출 `web_search {"query":"Linux CFS scheduler","limit":3}`, 도구 0.94초, 전체 57초
+  - 답: Wikipedia CFS 문서와 커널 문서 2건의 제목과 URL
+  - Hermes `agent.log`: `Web search via searxng: 'Linux CFS scheduler' (limit: 3)`, `SearXNG search 'Linux CFS scheduler': 10 results (from 27 raw, limit 10)`
+  - 기록: `bench/results/mac/searxng/hermes_web_search_evidence.txt`, `hermes_web_search_answer.txt`
+
+### 8.5 메모리 실측 (`docker stats`, `bench/results/mac/searxng/docker_stats.csv`)
+
+| 구간 | 샘플 | 컨테이너 메모리 (MiB) | CPU 최대 |
+|---|---|---|---|
+| 유휴(30초) | 10 | 125.1 | 0.9% |
+| 검색 10건 연속 | 2 | 126.1~126.7 | 15.9% |
+| 직후(15초) | 5 | 126.2 | 0.8% |
+
+- `mem_limit` 512MiB의 약 25%다. 검색 부하에도 거의 늘지 않았다.
+- 맥 쪽 Docker 프로세스 RSS: VM 프로세스(`com.apple.Virtualization.VirtualMachine`) 약 601MB, Docker 관련 프로세스 합계 약 749MB.
+- VM 메모리 한도(현재 15.6 GiB)와 별개로, 실제 점유는 VM 안에서 쓰는 만큼만 늘어난다. 4GB 제한은 상한을 묶는 설정이다.
+- 운영 예산(PLAN: Docker 전체 4GB 이내)에서 SearXNG는 약 0.13 GiB를 쓴다. 남은 몫은 1단계 `study-mcp`가 쓴다.
+
+### 8.6 `web.keyless_fallback` 끄기 (2026-12-15)
+
+- **이유**: SearXNG가 실패할 때 외부 키 없는 서비스(Exa, Parallel, Firecrawl, Keenable)로 조용히 넘어가면 두 가지 문제가 생긴다.
+  - 측정 조건이 회차마다 달라진다.
+  - 검색어가 외부로 나간다.
+- **설정**: `cs-study config set web.keyless_fallback false`
+  - `web.keyless_rescue`(지정 백엔드 실패 시 그 호출만 키 없는 서비스로 재시도)는 설정값이 true로 남아 있다. Hermes 기본 설정 주석에 "keyless_fallback이 false면 꺼진다"고 되어 있고, 아래 실패 회차에서 재시도 로그가 없었다.
+- **결과** (`bench/results/mac/searxng/fallback_off_*.out`, `fallback_off_evidence.txt`)
+
+| 회차 | 조건 | 도구 결과 | 사용자에게 보인 답 | 전체 시간 |
+|---|---|---|---|---|
+| 1 | SearXNG 실행 중, `web_search` 'deadlock' | 성공. `Web search via searxng`, 10건 | Wikipedia `Deadlock` 문서 등 제목·URL 2개 | 39초 |
+| 2 | SearXNG 정지(`docker compose stop searxng`), `web_search` 'B-tree' | **0.05초 만에 실패**. `SearXNG request error: [Errno 61] Connection refused` → `{"success": false, "error": "Could not reach SearXNG at http://127.0.0.1:8888: ..."}` | "Web search failed: SearXNG at 127.0.0.1:8888 is not running. Start SearXNG with `docker-compose up -d` ..." | 49초 |
+| 3 | SearXNG 실행 중, `web_extract` Wikipedia URL | **실패**. "SearXNG is a search-only backend and cannot extract URL content. Set web.extract_backend to ..." | 추출 백엔드를 지정하라는 안내 | 73초 |
+
+- 실패는 조용하지 않았다. 도구가 `success: false`를 돌려줬고, 모델도 지어낸 결과 없이 실패를 그대로 전했다. 세 회차 구간의 `agent.log`에 `keyless`나 `rescue` 줄은 0건이었다(외부로 넘어간 흔적 없음).
+- **영향: `web_extract`가 이제 동작하지 않는다.** PLAN의 "SearXNG 검색 + 키 없는 추출" 구성에서, 추출이 키 없는 서비스 순환에 기대고 있었기 때문이다. 추출이 필요하면 다음 중 하나를 정해야 한다(결정 필요).
+  - `web.extract_backend`를 지정한다. 키가 있는 서비스를 쓰거나, 해당 서비스의 무료 등급을 `web.provider_tier`로 고정한다. 이 경우 추출할 URL은 외부로 나간다.
+  - 추출 없이 검색 결과 요약(snippet)만 쓴다.
+

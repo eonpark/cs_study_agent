@@ -1,0 +1,6 @@
+q='deadlock' results=20 engines={'google cse': 20, 'wikipedia': 1} infoboxes=['wikidata']
+  wikipedia results (rank, url): [(1, 'https://en.wikipedia.org/wiki/Deadlock')]
+q='Completely Fair Scheduler' results=20 engines={'google cse': 20} infoboxes=['wikidata']
+  wikipedia results (rank, url): []
+q='B-tree' results=20 engines={'google cse': 20} infoboxes=['wikidata']
+  wikipedia results (rank, url): []

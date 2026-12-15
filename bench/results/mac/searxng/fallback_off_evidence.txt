@@ -1,0 +1,13 @@
+# web.keyless_fallback=false 확인 (2026-12-15). 원본: ~/.hermes/profiles/cs-study/logs/agent.log
+## SearXNG 실행 중 (local-440951ce...)
+2026-12-15 10:16:01,558 INFO tools.web_tools: Web search via searxng: 'deadlock' (limit: 2)
+2026-12-15 10:16:02,385 INFO plugins.web.searxng.provider: SearXNG search 'deadlock': 10 results (from 20 raw, limit 10)
+## SearXNG 정지 (local-d8bd4e5e...)
+2026-12-15 10:16:39,040 INFO tools.web_tools: Web search via searxng: 'B-tree' (limit: 2)
+2026-12-15 10:16:39,058 WARNING plugins.web.searxng.provider: SearXNG request error: [Errno 61] Connection refused
+2026-12-15 10:16:39,062 WARNING [local-d8bd4e5e91cb682876b81425b3d5e6259bd1db7de9c25e778271f57f51771388] agent.tool_executor: Tool web_search returned error (0.05s): {   "success": false,   "error": "Could not reach SearXNG at http://127.0.0.1:8888: [Errno 61] Connection refused" }
+## web_extract (local-18d2200d...)
+2026-12-15 10:18:00,589 INFO tools.web_tools: Extracting content from 1 URL(s)
+2026-12-15 10:18:00,618 WARNING [local-18d2200db6a9c47ec1b5741920caaf3032dea1684335d1d43f007c3f7b754caf] agent.tool_executor: Tool web_extract returned error (0.05s): {"success": false, "error": "SearXNG is a search-only backend and cannot extract URL content. Set web.extract_backend to firecrawl, tavily, keenable, exa, or parallel."}
+## 위 세 회차 구간의 keyless/rescue 로그 줄 수
+0

@@ -1,0 +1,3 @@
+SearXNG is the current web extraction backend and cannot retrieve content from URLs. Set `web.extract_backend` to firecrawl, tavily, keenable, exa, or parallel to enable URL content extraction.
+
+session_id: local-18d2200db6a9c47ec1b5741920caaf3032dea1684335d1d43f007c3f7b754caf
