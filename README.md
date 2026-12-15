@@ -57,7 +57,7 @@ Hermes Agent 위에서 로컬 LLM으로 도는 CS 공부 도우미. 학습 상�
   - Bot 페이지에서 Message Content Intent와 Server Members Intent를 켠다.
   - 권한: View Channels, Send Messages, Embed Links, Attach Files, Read Message History, Create Public Threads, Send Messages in Threads, Add Reactions
   - 프로필 `.env`(`~/.hermes/profiles/cs-study/.env`)에 `DISCORD_BOT_TOKEN`, `DISCORD_ALLOWED_USERS`(숫자 사용자 ID), `DISCORD_HOME_CHANNEL`(채널 ID, 서버 ID 아님)을 넣는다. 저장소 `.env`나 `.env.example`에는 넣지 않는다.
-  - Discord 도구 제한: `cs-study tools list --platform discord`로 확인하고 `web` 외에는 `cs-study tools disable --platform discord <이름...>`으로 끈다(CLI 설정은 Discord에 적용되지 않는다, `docs/troubleshooting.md` 6번)
+  - Discord 도구 제한: `cs-study tools list --platform discord`로 확인하고 `web` 외에는 `cs-study tools disable --platform discord <이름...>`으로 끈다(CLI 설정은 Discord에 적용되지 않는다). 그다음 `config.yaml`의 `platform_toolsets.discord`에 `no_mcp`를 넣는다. `tools disable`이 이 값을 지우므로 항상 마지막에 확인한다(`docs/troubleshooting.md` 6번)
   - 한국어 응답: `cp hermes/cs-study/SOUL.md ~/.hermes/profiles/cs-study/SOUL.md`
   - gateway 실행: `hermes gateway run`(기본 프로필에서 실행하면 `cs-study`도 함께 처리한다. `cs-study gateway run`은 거부된다)
   - 확인: `cs-study send --to discord "테스트"`, 채널에서 봇을 멘션해 질문

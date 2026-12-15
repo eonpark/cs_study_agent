@@ -188,7 +188,7 @@ cs-study config get web | grep -E "search_backend|keyless_fallback"
   - 목록에 MCP 서버 이름이 하나도 없으면 Hermes는 등록된 MCP 서버를 **모두** 그 플랫폼에 붙인다(Hermes 문서 `reference/toolsets-reference.md` "MCP server toolsets"). `discord: [web]` 그대로 study 서버를 등록하면 Discord에도 study 도구가 켜진다.
   - 대응: study를 등록하기 전에 `discord: [web, no_mcp]`로 바꿨다. Hermes의 판정 함수로 보면 `[web]`은 `study, web`, `[web, no_mcp]`는 `web`이다.
   - `tools list --platform`은 MCP 서버를 플랫폼과 관계없이 보여주고 `prompt-size`는 MCP 도구를 세지 않는다. 둘만 보고 꺼졌다고 판단하지 않는다.
-  - `hermes tools` 선택 화면에서 저장하면 `no_mcp`가 지워질 수 있다(`hermes_cli/tools_config.py` `_save_platform_tools`). 저장한 뒤에는 `config.yaml`을 다시 확인한다.
+  - **`hermes tools`로 저장하면 `no_mcp`가 지워진다.** 선택 화면뿐 아니라 `tools enable/disable --platform discord <이름>` 명령도 그렇다. 도구를 끄는 명령이 MCP 서버를 켜는 셈이고 경고도 없다(임시 프로필에서 재현, PLAN 6단계 후보 5). 위의 `tools disable`을 쓴 뒤에는 `config.yaml`에 `no_mcp`를 다시 넣는다.
 - 앞으로: 플랫폼(Discord, cron 등)을 붙이거나 Hermes를 업데이트할 때마다 `tools list --platform <이름>`으로 다시 확인한다(PLAN §6 R15).
 - 근거: `docs/results/00-mac-memory-spike.md` §9.3, §9.6, `docs/results/01-study-mcp.md` §4
 

@@ -60,4 +60,14 @@
 - `cs-study tools list --platform discord`는 등록된 MCP 서버를 플랫폼과 관계없이 보여주고, `prompt-size`는 MCP 도구를 세지 않는다. 둘 다 MCP가 꺼졌는지 확인하는 데 쓸 수 없다.
 - 이번에는 gateway를 띄우지 않았다. 실제 Discord 메시지로는 확인하지 않았다.
 
+## 5. `cs-study chat`이 gateway를 자동으로 띄운다
+
+- gateway가 없는 상태에서 §2의 첫 시도를 실행하자, Hermes가 기본 프로필의 gateway를 launchd 작업으로 띄웠다: `gateway run --quiet --idle-exit --sessions-only`
+- 로그로 확인한 동작
+  - `Sessions-only gateway: messaging platforms and the cron ticker stay off`: Discord와 cron은 꺼져 있다.
+  - `Auto-started gateway: exits after 600s with no clients, ...`: 600초 동안 쓰지 않으면 스스로 끝난다.
+  - CLI의 질문은 이 gateway가 `platform=local` 세션으로 처리했다.
+- 이번에는 측정이 끝난 뒤 직접 종료했다.
+- 상시 gateway와 충돌하는지는 2단계에서 확인한다(PLAN 2단계 gateway 항목).
+
 근거: `bench/results/mac/study_mcp/`
