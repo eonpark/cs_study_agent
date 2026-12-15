@@ -431,7 +431,7 @@ PLAN.md R1의 대안 순서:
 | 항목 | 값 |
 |---|---|
 | Docker Desktop | 4.26.1 (Engine 24.0.7) |
-| Docker VM 메모리 | **측정 시점 15.6 GiB**(`docker info`의 `MemTotal` 16,758,542,336 바이트). PLAN의 4GB 제한은 아직 적용 전이다. 사용자가 직접 변경한다(아래 8.2) |
+| Docker VM 메모리 | 측정 시점 15.6 GiB(`docker info`의 `MemTotal` 16,758,542,336 바이트). 이후 제한 적용(2026-12-15): **4.08 GiB**(아래 8.2) |
 | SearXNG 이미지 | `searxng/searxng:2026.12.12-24d2ed53d`(측정 당시 `latest`와 같은 이미지, `sha256:c4fbafcb…`) |
 | 컨테이너 설정 | `compose.yaml`: `127.0.0.1:8888` → 8080, `mem_limit: 512m`, `/healthz` 헬스체크(30초 간격), 설정 파일은 읽기 전용 마운트 |
 | 비밀값 | `server.secret_key`는 `settings.yml`에 두지 않는다. `.env`의 `SEARXNG_SECRET`을 환경변수로 넣는다(SearXNG `settings_defaults.py`가 `SEARXNG_SECRET`을 읽음). `.env`는 커밋 제외, 권한 600 |
@@ -442,6 +442,17 @@ PLAN.md R1의 대안 순서:
    - 4GB로 제한되면 약 4,1xx,xxx,xxx 바이트(약 3.8~3.9 GiB)가 나온다. VM 커널 예약분만큼 4GiB보다 조금 작다.
 2. 변경(사용자가 직접): Docker Desktop → Settings → Resources → Advanced → Memory limit을 4 GB로 → Apply & restart
 3. 변경 뒤 1번을 다시 실행해 값이 바뀌었는지 확인하고, `docker compose up -d`로 SearXNG가 다시 healthy가 되는지 본다.
+
+**적용 결과 (2026-12-15)**
+
+| 항목 | 값 |
+|---|---|
+| Docker Desktop 설정(`settings-store.json`) | `memoryMiB: 4352`(4.25 GiB), `swapMiB: 4096`, `cpus: 10` |
+| `docker info` `MemTotal` | 4,376,485,888 바이트 = **4.08 GiB** (이전 15.6 GiB) |
+| SearXNG | 재시작 후 healthy, JSON 검색 결과 28건, 146 MiB / 512 MiB |
+
+- 설정값이 4096 MiB가 아니라 4352 MiB다. 위 1번의 예상(약 3.8~3.9 GiB)은 4096 MiB 기준이었다. 예산 계산은 PLAN 목표인 **4 GiB**로 하고, 실제 VM 상한은 4.08 GiB로 기록한다.
+- 변경 직후 Docker 데몬이 응답하지 않았다(`docker info`가 끝나지 않음, 이후 `Cannot connect to the Docker daemon`). Docker Desktop을 종료(`osascript quit`, 30초 안에 종료됨)하고 다시 실행하니 약 10초 뒤 응답했다.
 
 ### 8.3 JSON API와 엔진
 
@@ -488,7 +499,7 @@ PLAN.md R1의 대안 순서:
 
 - `mem_limit` 512MiB의 약 25%다. 검색 부하에도 거의 늘지 않았다.
 - 맥 쪽 Docker 프로세스 RSS: VM 프로세스(`com.apple.Virtualization.VirtualMachine`) 약 601MB, Docker 관련 프로세스 합계 약 749MB.
-- VM 메모리 한도(현재 15.6 GiB)와 별개로, 실제 점유는 VM 안에서 쓰는 만큼만 늘어난다. 4GB 제한은 상한을 묶는 설정이다.
+- VM 메모리 한도(측정 당시 15.6 GiB, 이후 4.08 GiB로 제한)와 별개로, 실제 점유는 VM 안에서 쓰는 만큼만 늘어난다. 4GB 제한은 상한을 묶는 설정이다.
 - 운영 예산(PLAN: Docker 전체 4GB 이내)에서 SearXNG는 약 0.13 GiB를 쓴다. 남은 몫은 1단계 `study-mcp`가 쓴다.
 
 ### 8.6 `web.keyless_fallback` 끄기 (2026-12-15)
