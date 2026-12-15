@@ -1,0 +1,14 @@
+# Hermes web_search -> SearXNG 확인 (2026-12-15). 원본: ~/.hermes/profiles/cs-study/logs/agent.log
+2026-12-15 09:58:26,713 INFO [local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce] agent.turn_context: conversation turn: session=local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce model=qwen3-4b-cs provider=custom platfo
+2026-12-15 09:58:56,166 INFO [local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce] agent.conversation_loop: API call #1: model=qwen3-4b-cs provider=custom in=4108 out=562 total=4670 latency=29.4s id=chatcmpl-34DKETCTCMIONSOBRDDCTDE6BH
+2026-12-15 09:58:56,190 INFO [local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce] agent.prompt_cache_lifecycle.warmer: prompt cache warming stopped: cache window not guaranteed warm (refreshes=0, spent=$0.0000)
+2026-12-15 09:58:56,216 INFO tools.web_tools: Web search via searxng: 'Linux CFS scheduler' (limit: 3)
+2026-12-15 09:58:57,137 INFO plugins.web.searxng.provider: SearXNG search 'Linux CFS scheduler': 10 results (from 27 raw, limit 10)
+2026-12-15 09:58:57,149 INFO [local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce] agent.tool_executor: tool web_search completed (0.94s, 1585 chars)
+2026-12-15 09:59:16,660 INFO [local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce] agent.conversation_loop: API call #2: model=qwen3-4b-cs provider=custom in=5134 out=558 total=5692 latency=19.5s cache=4107/5134 (80%) id=chatcmpl-Q2XSM3A5HXN
+2026-12-15 09:59:16,680 INFO [local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce] agent.prompt_cache_lifecycle.warmer: prompt cache warming stopped: cache economics unavailable (refreshes=0, spent=$0.0000)
+2026-12-15 09:59:16,701 INFO [local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=qwen3-4b-cs api_calls=2/9223372036854775807 budget=2/9223372036854775807 t
+2026-12-15 09:59:16,736 INFO gateway.run: response ready: platform=local chat=local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce session=agent:cs-study:local:dm:local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce time=50.
+2026-12-15 09:59:16,778 INFO gateway.platforms.base: [Local] Sending response (316 chars) to local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce
+2026-12-15 09:59:17,016 INFO cli: CLI cleanup calling memory shutdown for session local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce with 4 message(s)
+2026-12-15 09:59:17,031 INFO cli: CLI cleanup calling memory shutdown for session local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce with 4 message(s)

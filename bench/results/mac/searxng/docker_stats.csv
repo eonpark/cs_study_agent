@@ -1,0 +1,18 @@
+epoch,phase,name,cpu_pct,mem_usage,mem_pct
+1797296392,idle,searxng,0.46%,125.1MiB / 512MiB,24.43%
+1797296396,idle,searxng,0.90%,125.1MiB / 512MiB,24.44%
+1797296401,idle,searxng,0.52%,125.1MiB / 512MiB,24.43%
+1797296406,idle,searxng,0.50%,125.1MiB / 512MiB,24.43%
+1797296411,idle,searxng,0.51%,125.1MiB / 512MiB,24.43%
+1797296416,idle,searxng,0.48%,125.1MiB / 512MiB,24.43%
+1797296421,idle,searxng,0.61%,125.1MiB / 512MiB,24.43%
+1797296426,idle,searxng,0.83%,125.1MiB / 512MiB,24.43%
+1797296431,idle,searxng,0.56%,125.1MiB / 512MiB,24.43%
+1797296436,idle,searxng,0.44%,125.1MiB / 512MiB,24.43%
+1797296441,load,searxng,7.98%,126.1MiB / 512MiB,24.63%
+1797296444,load,searxng,15.87%,126.7MiB / 512MiB,24.75%
+1797296447,after,searxng,0.55%,126.2MiB / 512MiB,24.64%
+1797296452,after,searxng,0.57%,126.2MiB / 512MiB,24.64%
+1797296456,after,searxng,0.82%,126.2MiB / 512MiB,24.64%
+1797296461,after,searxng,0.59%,126.2MiB / 512MiB,24.64%
+1797296466,after,searxng,0.43%,126.2MiB / 512MiB,24.64%

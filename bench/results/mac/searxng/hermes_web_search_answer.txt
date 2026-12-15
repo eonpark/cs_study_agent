@@ -1,0 +1,10 @@
+Completely Fair Scheduler - Wikipedia
+https://en.wikipedia.org/wiki/Completely_Fair_Scheduler
+
+CFS Scheduler — The Linux Kernel documentation
+https://www.kernel.org/doc/html/latest/scheduler/sched-design-CFS.html
+
+CFS Scheduler - The Linux Kernel documentation
+https://docs.kernel.org/scheduler/sched-design-CFS.html
+
+session_id: local-533ae7bc3c9f4674b94f3fdd6dc1f72aadae16ed99905a3e909cdea7a40f26ce
