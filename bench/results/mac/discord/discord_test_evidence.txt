@@ -1,0 +1,65 @@
+# Discord 연결과 멘션 테스트 근거 (2026-12-15). Discord ID, 사용자 이름, 토큰 형태 문자열은 가렸다.
+## gateway 시작 (~/.hermes/logs/gateway.log)
+2026-12-15 10:40:27,050 INFO gateway.run: Starting Hermes Gateway...
+2026-12-15 10:40:39,539 INFO gateway.run: ✓ discord connected (profile: cs-study)
+2026-12-15 10:40:39,577 INFO gateway.run: Gateway running with 1 platform(s)
+2026-12-15 10:44:17,234 INFO gateway.run: Starting Hermes Gateway...
+2026-12-15 10:44:21,871 INFO gateway.run: ✓ discord connected (profile: cs-study)
+2026-12-15 10:44:21,908 INFO gateway.run: Gateway running with 1 platform(s)
+## Discord 어댑터 (cs-study gateway.log)
+2026-12-15 10:40:27,982 INFO gateway.platform_registry: Platform 'Discord' dependencies missing — attempting install...
+2026-12-15 10:40:39,533 INFO hermes_plugins.platforms__discord.adapter: [Discord] Connected as csbot#2731
+2026-12-15 10:44:21,860 INFO hermes_plugins.platforms__discord.adapter: [Discord] Connected as csbot#2731
+## 멘션 테스트 (cs-study agent.log)
+2026-12-15 10:52:00,023 INFO gateway.run: inbound message: platform=discord user=h:<hash> chat=h:<hash> msg_len=2 reply_to_id=None
+2026-12-15 10:52:01,083 INFO [20261215_105159_a9b7e435] agent.turn_context: conversation turn: session=20261215_105159_a9b7e435 model=qwen3-4b-cs provider=custom platform=discord history=0 msg='[<사용자>] 답좀'
+2026-12-15 10:52:17,657 INFO gateway.run: inbound message: platform=discord user=h:<hash> chat=h:<hash> msg_len=28 reply_to_id=None
+2026-12-15 10:52:17,716 INFO [20261215_105217_e5373ff1] agent.turn_context: conversation turn: session=20261215_105217_e5373ff1 model=qwen3-4b-cs provider=custom platform=discord history=0 msg='[<사용자>] 프로세스와 스레드의 차이를 두 문장으로 설명해 줘.'
+2026-12-15 10:53:44,016 INFO [20261215_105159_a9b7e435] agent.conversation_loop: API call #1: model=qwen3-4b-cs provider=custom in=15011 out=1176 total=16187 latency=102.9s cache=1/15011 (0%) id=chatcmpl-5BBVXHX6KLR3NKHGOQWDJR7U7S
+2026-12-15 10:55:14,826 INFO [20261215_105159_a9b7e435] agent.tool_executor: tool clarify completed (90.71s, 231 chars)
+2026-12-15 10:56:13,235 INFO [20261215_105217_e5373ff1] agent.conversation_loop: API call #1: model=qwen3-4b-cs provider=custom in=15066 out=2377 total=17443 latency=235.5s cache=3433/15066 (23%) id=chatcmpl-I5DBESBLRHJ3PBEMJRS6OFE2FW
+2026-12-15 10:56:13,286 INFO [20261215_105217_e5373ff1] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=qwen3-4b-cs api_calls=1/<ID> budget=1/<ID> tool_turns=0 last_msg_role=assistant response_len=219 session=20261215_105217_e5373ff1
+2026-12-15 10:56:13,554 INFO gateway.run: response ready: platform=discord chat=<ID> session=agent:cs-study:discord:thread:<ID>:<ID> time=235.9s api_calls=1 response=219 chars
+2026-12-15 10:56:43,469 WARNING agent.auxiliary_client: Auxiliary title_generation: request to http://localhost:11434/v1/ timed out after 30.0s (raise auxiliary.title_generation.timeout for slow or reasoning models) on auto, trying fallback
+2026-12-15 10:56:43,478 WARNING agent.auxiliary_client: Auxiliary title_generation: request timed out on auto and all fallbacks exhausted (fallback_chain + main agent model). Raising the primary error.
+2026-12-15 10:56:43,479 WARNING agent.title_generator: Title generation failed: Request timed out.
+2026-12-15 10:57:38,381 INFO [20261215_105159_a9b7e435] agent.conversation_loop: API call #2: model=qwen3-4b-cs provider=custom in=16258 out=1579 total=17837 latency=143.5s cache=15010/16258 (92%) id=chatcmpl-MO536JIQ4YPKVKEANF3JHL7PO2
+2026-12-15 10:57:38,416 INFO [20261215_105159_a9b7e435] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=qwen3-4b-cs api_calls=2/<ID> budget=2/<ID> tool_turns=1 last_msg_role=assistant response_len=44 session=20261215_105159_a9b7e435
+2026-12-15 10:57:38,453 INFO gateway.run: response ready: platform=discord chat=<ID> session=agent:cs-study:discord:thread:<ID>:<ID> time=338.4s api_calls=2 response=44 chars
+## Ollama 요청별 시간 (bench/results/mac/discord/ollama_serve_discord.log, 커밋 제외)
+slot   operator(): id  0 | task 2 | new prompt, n_ctx_slot = 65536, n_keep = 4, task.n_tokens = 15011
+slot print_timing: id  0 | task 2 | prompt eval time =   51493.05 ms / 15010 tokens (    3.43 ms per token,   291.50 tokens per second)
+slot print_timing: id  0 | task 2 |        eval time =   51110.71 ms /  1176 tokens (   43.50 ms per token,    22.99 tokens per second)
+slot print_timing: id  0 | task 2 |       total time =  102603.75 ms / 16186 tokens
+[GIN] 2026/12/15 - 10:53:44 | 200 |    1m40s |       127.0.0.1 | POST     "/v1/chat/completions"
+slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.228 (> 0.100 thold), f_keep = 0.212
+slot   operator(): id  0 | task 1208 | new prompt, n_ctx_slot = 65536, n_keep = 4, task.n_tokens = 15066
+slot print_timing: id  0 | task 1208 | prompt eval time =   41893.34 ms / 11633 tokens (    3.60 ms per token,   277.68 tokens per second)
+slot print_timing: id  0 | task 1208 |        eval time =  106835.33 ms /  2377 tokens (   44.96 ms per token,    22.24 tokens per second)
+slot print_timing: id  0 | task 1208 |       total time =  148728.67 ms / 14010 tokens
+[GIN] 2026/12/15 - 10:56:13 | 200 |    3m50s |       127.0.0.1 | POST     "/v1/chat/completions"
+slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.211 (> 0.100 thold), f_keep = 0.197
+slot   operator(): id  0 | task 3608 | new prompt, n_ctx_slot = 65536, n_keep = 4, task.n_tokens = 16258
+[GIN] 2026/12/15 - 10:56:43 | 500 |   29.99s |       127.0.0.1 | POST     "/v1/chat/completions"
+slot print_timing: id  0 | task 3608 | prompt eval time =    7432.03 ms /  1248 tokens (    5.96 ms per token,   167.92 tokens per second)
+slot print_timing: id  0 | task 3608 |        eval time =   72660.74 ms /  1579 tokens (   46.05 ms per token,    21.72 tokens per second)
+slot print_timing: id  0 | task 3608 |       total time =   80092.77 ms /  2827 tokens
+[GIN] 2026/12/15 - 10:57:38 | 200 |    2m20s |       127.0.0.1 | POST     "/v1/chat/completions"
+[GIN] 2026/12/15 - 10:57:39 | 200 |    1.25s |       127.0.0.1 | POST     "/v1/chat/completions"
+[GIN] 2026/12/15 - 11:01:09 | 200 |   28.71s |       127.0.0.1 | POST     "/v1/chat/completions"
+slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.000
+
+## 한국어 재확인 + 도구 축소 후 (gateway 재시작 11:15, platform_toolsets.discord: [web])
+# hermes cs-study logs (gateway.log, agent.log), IDs masked, user name removed
+2026-12-15 11:31:38,950 INFO gateway.run: inbound message: platform=discord user=h:35646bba36 chat=h:fb5b2a2abe msg_len=33 reply_to_id=None
+2026-12-15 11:32:18,969 INFO [20261215_113138_26a22e9e] agent.conversation_loop: API call #1: model=qwen3-4b-cs provider=custom in=2834 out=1222 total=4056 latency=39.2s id=chatcmpl-QN47QT4DJGNFCEVQTUOXJDNN3Y
+2026-12-15 11:32:19,032 INFO [20261215_113138_26a22e9e] agent.conversation_loop: Turn ended: reason=text_response(finish_reason=stop) model=qwen3-4b-cs api_calls=1/<ID> budget=1/<ID> tool_turns=0 last_msg_role=assistant response_len=122 session=20261215_113138_26a22e9e
+2026-12-15 11:32:19,078 INFO gateway.run: response ready: platform=discord chat=<ID> session=agent:cs-study:discord:thread:<ID>:<ID> time=40.1s api_calls=1 response=122 chars
+# ollama serve log (task 10748)
+slot   operator(): id  0 | task 10748 | new prompt, n_ctx_slot = 65536, n_keep = 4, task.n_tokens = 2834
+slot print_timing: id  0 | task 10748 | prompt eval time =    7954.81 ms /  2834 tokens (    2.81 ms per token,   356.26 tokens per second)
+slot print_timing: id  0 | task 10748 |        eval time =   30979.06 ms /  1222 tokens (   25.37 ms per token,    39.41 tokens per second)
+[GIN] 2026/12/15 - 11:32:18 | 200 |   38.98s |       127.0.0.1 | POST     "/v1/chat/completions"
+# reply (state.db): tool_calls=0, content 80 tokens, reasoning 3,309 chars
+멀티 프로세스는 각 프로세스가 독립적인 메모리 공간을 가지며, 프로세스 간 통신이 복잡합니다.  
+멀티스레드는 같은 프로세스 내에서 여러 스레드가 공유 메모리 공간을 사용하여 병렬 처리를 효율적으로 수행할 수 있습니다.

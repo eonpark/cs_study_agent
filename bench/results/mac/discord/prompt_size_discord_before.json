@@ -1,0 +1,493 @@
+{
+  "platform": "discord",
+  "model": "qwen3-4b-cs",
+  "system_prompt": {
+    "chars": 15734,
+    "bytes": 15824
+  },
+  "skills_index": {
+    "chars": 3377,
+    "bytes": 3389
+  },
+  "memory": {
+    "chars": 0,
+    "bytes": 0
+  },
+  "user_profile": {
+    "chars": 0,
+    "bytes": 0
+  },
+  "tools": {
+    "count": 21,
+    "json_bytes": 43472
+  },
+  "sections": [
+    [
+      "stable (identity/guidance/skills)",
+      10274,
+      10344
+    ],
+    [
+      "context (AGENTS.md/cwd files)",
+      0,
+      0
+    ],
+    [
+      "volatile (memory/profile/timestamp)",
+      5458,
+      5478
+    ]
+  ],
+  "skills_breakdown": [
+    {
+      "name": "claude-code",
+      "index_line_bytes": 70,
+      "index_line_total_bytes": 70,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 35959,
+      "path": "~/.hermes/profiles/cs-study/skills/autonomous-ai-agents/claude-code/SKILL.md"
+    },
+    {
+      "name": "humanizer",
+      "index_line_bytes": 65,
+      "index_line_total_bytes": 65,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 34463,
+      "path": "~/.hermes/profiles/cs-study/skills/creative/humanizer/SKILL.md"
+    },
+    {
+      "name": "p5js",
+      "index_line_bytes": 62,
+      "index_line_total_bytes": 62,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 27680,
+      "path": "~/.hermes/profiles/cs-study/skills/creative/p5js/SKILL.md"
+    },
+    {
+      "name": "claude-design",
+      "index_line_bytes": 78,
+      "index_line_total_bytes": 78,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 25204,
+      "path": "~/.hermes/profiles/cs-study/skills/creative/claude-design/SKILL.md"
+    },
+    {
+      "name": "computer-use",
+      "index_line_bytes": 75,
+      "index_line_total_bytes": 75,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 17989,
+      "path": "~/.hermes/profiles/cs-study/skills/autonomous-ai-agents/computer-use/SKILL.md"
+    },
+    {
+      "name": "hermes-agent",
+      "index_line_bytes": 80,
+      "index_line_total_bytes": 80,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 17648,
+      "path": "~/.hermes/profiles/cs-study/skills/autonomous-ai-agents/hermes-agent/SKILL.md"
+    },
+    {
+      "name": "xurl",
+      "index_line_bytes": 70,
+      "index_line_total_bytes": 70,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 16345,
+      "path": "~/.hermes/profiles/cs-study/skills/social-media/xurl/SKILL.md"
+    },
+    {
+      "name": "pdf",
+      "index_line_bytes": 64,
+      "index_line_total_bytes": 64,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 15308,
+      "path": "~/.hermes/profiles/cs-study/skills/productivity/pdf/SKILL.md"
+    },
+    {
+      "name": "ascii-video",
+      "index_line_bytes": 77,
+      "index_line_total_bytes": 77,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 15011,
+      "path": "~/.hermes/profiles/cs-study/skills/creative/ascii-video/SKILL.md"
+    },
+    {
+      "name": "simplify-code",
+      "index_line_bytes": 69,
+      "index_line_total_bytes": 69,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 14694,
+      "path": "~/.hermes/profiles/cs-study/skills/software-development/simplify-code/SKILL.md"
+    },
+    {
+      "name": "systematic-debugging",
+      "index_line_bytes": 88,
+      "index_line_total_bytes": 88,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 14059,
+      "path": "~/.hermes/profiles/cs-study/skills/software-development/systematic-debugging/SKILL.md"
+    },
+    {
+      "name": "grounded-citations",
+      "index_line_bytes": 84,
+      "index_line_total_bytes": 84,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 12644,
+      "path": "~/.hermes/profiles/cs-study/skills/research/grounded-citations/SKILL.md"
+    },
+    {
+      "name": "manim-video",
+      "index_line_bytes": 69,
+      "index_line_total_bytes": 69,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 12157,
+      "path": "~/.hermes/profiles/cs-study/skills/creative/manim-video/SKILL.md"
+    },
+    {
+      "name": "songwriting-and-ai-music",
+      "index_line_bytes": 76,
+      "index_line_total_bytes": 76,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 10963,
+      "path": "~/.hermes/profiles/cs-study/skills/creative/songwriting-and-ai-music/SKILL.md"
+    },
+    {
+      "name": "baoyu-infographic",
+      "index_line_bytes": 85,
+      "index_line_total_bytes": 85,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 10490,
+      "path": "~/.hermes/profiles/cs-study/skills/creative/baoyu-infographic/SKILL.md"
+    },
+    {
+      "name": "test-driven-development",
+      "index_line_bytes": 82,
+      "index_line_total_bytes": 82,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 10300,
+      "path": "~/.hermes/profiles/cs-study/skills/software-development/test-driven-development/SKILL.md"
+    },
+    {
+      "name": "arxiv",
+      "index_line_bytes": 69,
+      "index_line_total_bytes": 69,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 10061,
+      "path": "~/.hermes/profiles/cs-study/skills/research/arxiv/SKILL.md"
+    },
+    {
+      "name": "popular-web-designs",
+      "index_line_bytes": 87,
+      "index_line_total_bytes": 87,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 9869,
+      "path": "~/.hermes/profiles/cs-study/skills/creative/popular-web-designs/SKILL.md"
+    },
+    {
+      "name": "requesting-code-review",
+      "index_line_bytes": 88,
+      "index_line_total_bytes": 88,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 8781,
+      "path": "~/.hermes/profiles/cs-study/skills/software-development/requesting-code-review/SKILL.md"
+    },
+    {
+      "name": "spike",
+      "index_line_bytes": 68,
+      "index_line_total_bytes": 68,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 8723,
+      "path": "~/.hermes/profiles/cs-study/skills/software-development/spike/SKILL.md"
+    },
+    {
+      "name": "dogfood",
+      "index_line_bytes": 72,
+      "index_line_total_bytes": 72,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 8652,
+      "path": "~/.hermes/profiles/cs-study/skills/software-development/dogfood/SKILL.md"
+    },
+    {
+      "name": "microsoft-office",
+      "index_line_bytes": 81,
+      "index_line_total_bytes": 81,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 8073,
+      "path": "~/.hermes/profiles/cs-study/skills/productivity/microsoft-office/SKILL.md"
+    },
+    {
+      "name": "teams-meeting-pipeline",
+      "index_line_bytes": 87,
+      "index_line_total_bytes": 87,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 7668,
+      "path": "~/.hermes/profiles/cs-study/skills/productivity/teams-meeting-pipeline/SKILL.md"
+    },
+    {
+      "name": "himalaya",
+      "index_line_bytes": 60,
+      "index_line_total_bytes": 60,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 7272,
+      "path": "~/.hermes/profiles/cs-study/skills/email/himalaya/SKILL.md"
+    },
+    {
+      "name": "maps",
+      "index_line_bytes": 68,
+      "index_line_total_bytes": 68,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 6705,
+      "path": "~/.hermes/profiles/cs-study/skills/productivity/maps/SKILL.md"
+    },
+    {
+      "name": "codex",
+      "index_line_bytes": 65,
+      "index_line_total_bytes": 65,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 5852,
+      "path": "~/.hermes/profiles/cs-study/skills/autonomous-ai-agents/codex/SKILL.md"
+    },
+    {
+      "name": "architecture-diagram",
+      "index_line_bytes": 86,
+      "index_line_total_bytes": 86,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 5830,
+      "path": "~/.hermes/profiles/cs-study/skills/creative/architecture-diagram/SKILL.md"
+    },
+    {
+      "name": "email-inbox-triage",
+      "index_line_bytes": 84,
+      "index_line_total_bytes": 84,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 5506,
+      "path": "~/.hermes/profiles/cs-study/skills/email/email-inbox-triage/SKILL.md"
+    },
+    {
+      "name": "blocked-page-recovery",
+      "index_line_bytes": 83,
+      "index_line_total_bytes": 83,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 5175,
+      "path": "~/.hermes/profiles/cs-study/skills/web/blocked-page-recovery/SKILL.md"
+    },
+    {
+      "name": "competitor-news-monitor",
+      "index_line_bytes": 86,
+      "index_line_total_bytes": 86,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 4619,
+      "path": "~/.hermes/profiles/cs-study/skills/research/competitor-news-monitor/SKILL.md"
+    },
+    {
+      "name": "product-price-monitor",
+      "index_line_bytes": 87,
+      "index_line_total_bytes": 87,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 4396,
+      "path": "~/.hermes/profiles/cs-study/skills/productivity/product-price-monitor/SKILL.md"
+    },
+    {
+      "name": "youtube-content",
+      "index_line_bytes": 70,
+      "index_line_total_bytes": 70,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 4363,
+      "path": "~/.hermes/profiles/cs-study/skills/media/youtube-content/SKILL.md"
+    },
+    {
+      "name": "weekly-review-planning",
+      "index_line_bytes": 86,
+      "index_line_total_bytes": 86,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 3917,
+      "path": "~/.hermes/profiles/cs-study/skills/productivity/weekly-review-planning/SKILL.md"
+    },
+    {
+      "name": "document-to-action-items",
+      "index_line_bytes": 91,
+      "index_line_total_bytes": 91,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 3913,
+      "path": "~/.hermes/profiles/cs-study/skills/productivity/document-to-action-items/SKILL.md"
+    },
+    {
+      "name": "findmy",
+      "index_line_bytes": 66,
+      "index_line_total_bytes": 66,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 3823,
+      "path": "~/.hermes/profiles/cs-study/skills/apple/findmy/SKILL.md"
+    },
+    {
+      "name": "meeting-action-items",
+      "index_line_bytes": 85,
+      "index_line_total_bytes": 85,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 3780,
+      "path": "~/.hermes/profiles/cs-study/skills/productivity/meeting-action-items/SKILL.md"
+    },
+    {
+      "name": "codebase-inspection",
+      "index_line_bytes": 80,
+      "index_line_total_bytes": 80,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 3612,
+      "path": "~/.hermes/profiles/cs-study/skills/software-development/codebase-inspection/SKILL.md"
+    },
+    {
+      "name": "apple-reminders",
+      "index_line_bytes": 74,
+      "index_line_total_bytes": 74,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 3606,
+      "path": "~/.hermes/profiles/cs-study/skills/apple/apple-reminders/SKILL.md"
+    },
+    {
+      "name": "obsidian",
+      "index_line_bytes": 73,
+      "index_line_total_bytes": 73,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 3092,
+      "path": "~/.hermes/profiles/cs-study/skills/note-taking/obsidian/SKILL.md"
+    },
+    {
+      "name": "github",
+      "index_line_bytes": 67,
+      "index_line_total_bytes": 67,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 2446,
+      "path": "~/.hermes/profiles/cs-study/skills/software-development/github/SKILL.md"
+    },
+    {
+      "name": "imessage",
+      "index_line_bytes": 73,
+      "index_line_total_bytes": 73,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 2442,
+      "path": "~/.hermes/profiles/cs-study/skills/apple/imessage/SKILL.md"
+    },
+    {
+      "name": "apple-notes",
+      "index_line_bytes": 73,
+      "index_line_total_bytes": 73,
+      "index_line_shared_bytes": 0,
+      "index_line_skill_count": 1,
+      "skill_md_bytes": 2394,
+      "path": "~/.hermes/profiles/cs-study/skills/apple/apple-notes/SKILL.md"
+    }
+  ],
+  "toolsets_breakdown": [
+    {
+      "toolset": "file",
+      "tool_count": 4,
+      "json_bytes": 5094
+    },
+    {
+      "toolset": "skills",
+      "tool_count": 3,
+      "json_bytes": 4666
+    },
+    {
+      "toolset": "delegation",
+      "tool_count": 1,
+      "json_bytes": 4511
+    },
+    {
+      "toolset": "session_search",
+      "tool_count": 1,
+      "json_bytes": 4309
+    },
+    {
+      "toolset": "terminal",
+      "tool_count": 2,
+      "json_bytes": 4308
+    },
+    {
+      "toolset": "connections",
+      "tool_count": 1,
+      "json_bytes": 3682
+    },
+    {
+      "toolset": "browser-use",
+      "tool_count": 1,
+      "json_bytes": 3177
+    },
+    {
+      "toolset": "code_execution",
+      "tool_count": 1,
+      "json_bytes": 2948
+    },
+    {
+      "toolset": "memory",
+      "tool_count": 1,
+      "json_bytes": 2585
+    },
+    {
+      "toolset": "web",
+      "tool_count": 2,
+      "json_bytes": 1875
+    },
+    {
+      "toolset": "clarify",
+      "tool_count": 1,
+      "json_bytes": 1746
+    },
+    {
+      "toolset": "browser",
+      "tool_count": 1,
+      "json_bytes": 1646
+    },
+    {
+      "toolset": "tts",
+      "tool_count": 1,
+      "json_bytes": 1548
+    },
+    {
+      "toolset": "todo",
+      "tool_count": 1,
+      "json_bytes": 1335
+    }
+  ]
+}
