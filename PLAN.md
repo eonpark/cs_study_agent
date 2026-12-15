@@ -180,6 +180,8 @@ flowchart LR
   - 상위 3개 중 같은 영역은 최대 2개로 제한한다.
   - 복습 간격은 1, 3, 7, 14일이고 14일 다음은 14일을 유지한다. 만점이면 다음 간격으로, 60% 이상이면 같은 간격 유지, 60% 미만이면 1일로 되돌린다.
     - 처음 안은 "오답이 나오면 처음 간격으로"였다(2026-12-15 변경). 퀴즈가 3문항이라 하나만 틀려도 1일로 돌아가면, 복습이 쌓여 새 주제를 배울 날이 줄어든다.
+  - 이미 배운 주제를 다시 공부하면(`save_daily_lesson`) 간격 단계는 그대로 두고 예정일만 `오늘 + 현재 간격`으로 미룬다. 단계는 퀴즈 첫 시도로만 바뀐다.
+    - 이유: 예정일을 그대로 두면, 퀴즈에 답하지 않은 주제가 계속 "복습 지연"으로 남아 매일 1순위로 나온다. 반대로 답 없이 단계를 올리면 확인하지 않은 학습이 복습 완료로 처리된다.
   - 날짜는 KST로 계산하고 저장은 UTC로 한다.
 - 입력 검증(2026-12-15 확정)
   - `get_next_topics`: `limit`은 1~5
@@ -364,7 +366,13 @@ cs_study_agent/
   - `--skill cs-daily-lesson --deliver discord`
   - `enabled_toolsets`는 `web`과 study MCP만
   - `attach_to_session: true`, 타임존 `Asia/Seoul`
-- [ ] Discord 툴셋을 `[web, no_mcp]`에서 `[web, mcp-study]`로 변경(스레드 답장 채점에 필요, R15)
+- [ ] Discord 툴셋을 `[web, no_mcp]`에서 **필요한 study 도구만 허용**하는 방식으로 변경(R15)
+  - 이유: 스레드의 퀴즈 답장을 채점하려면 Discord 세션에서 `submit_quiz_answers`를 부를 수 있어야 한다. 수업을 저장하는 `save_daily_lesson`은 cron이 부르므로 Discord에는 필요 없다.
+  - `tools.include`로 도구 단위 제한은 된다. 하지만 이 설정은 `mcp_servers.<서버>`에 있어 모든 플랫폼에 똑같이 적용된다. 플랫폼 목록(`platform_toolsets`)은 서버 단위로만 고른다(Hermes v1.0.3 코드와 문서로 확인).
+  - 후보 방법: 같은 URL을 다른 이름으로 한 번 더 등록한다. 예: `study`(도구 4개, CLI와 cron용), `study-chat`(`include: [submit_quiz_answers]`, Discord용)을 두고 `discord: [web, mcp-study-chat]`으로 한다.
+    - Hermes 판정 함수로는 이때 Discord에 `study-chat`과 `web`만 켜진다(임시 프로필, 2026-12-15).
+    - 실제로 연결했을 때 Discord 세션에 `submit_quiz_answers` 하나만 보이는지는 **(확인 필요)**
+  - `hermes tools disable --platform discord study:<도구>`로는 제한할 수 없다. `--platform`과 관계없이 서버 공통의 `tools.exclude`에 적히고, `include`가 있으면 `exclude`는 무시된다.
 - [ ] `hermes cron run <id>`로 수동 실행해서 검증하고, 스레드 답장에서 `submit_quiz_answers` 호출 확인
 - [ ] cron 작업의 `enabled_toolsets`에서 `clarify` 제외
   - 이유: `clarify`는 사람에게 되묻고 답을 기다리는 도구다. 대화형(Discord 멘션)에서는 정상 동작이지만, cron 실행에는 답할 사람이 없다. 0단계 Discord 테스트에서 모호한 질문("답좀")에 모델이 `clarify`를 호출했고, 90초 기다린 뒤(`agent.clarify_timeout` 기본값) 시간 초과로 넘어갔다(`docs/results/00-mac-memory-spike.md` §9.4).
@@ -381,6 +389,9 @@ cs_study_agent/
     - 기본 프로필의 모델 설정도 gateway가 읽는다(0단계 측정 때 기본 프로필 모델은 외부 API 모델이었다). 기본 프로필에는 메신저 토큰과 cron 작업을 두지 않거나, 모델을 로컬로 바꾼다.
     - 같은 봇 토큰을 두 프로필에 넣으면 뒤쪽 어댑터가 `duplicate_credential`로 멈춘다.
     - 프로필별 gateway(`gateway.standalone: true`, `--force`)는 문서상 임시 호환 경로라 쓰지 않는다.
+  - **CLI가 자동으로 띄우는 gateway와 충돌하는지 확인한다.** gateway가 없을 때 `cs-study chat`을 실행하면 Hermes가 기본 프로필의 세션용 gateway(`gateway run --idle-exit --sessions-only`)를 launchd 작업으로 띄운다. 메신저와 cron은 꺼져 있고 600초 동안 쓰지 않으면 끝난다(`docs/results/01-study-mcp.md` §5).
+    - 상시 gateway가 먼저 떠 있을 때: `cs-study chat`이 새로 띄우지 않고 거기에 붙는지
+    - 세션용 gateway가 먼저 떠 있을 때: 상시 gateway가 이를 교체하고 Discord와 cron을 켜는지. 코드에는 처리 중인 작업이 있으면 교체하지 않는다고 되어 있다(`hermes_cli/gateway_runtime.py` `_upgrade_sessions_only`). 이때 08:00 cron이 빠질 수 있는지 본다.
   - 근거: Hermes `user-guide/multi-profile-gateways.md` "No new per-agent gateways", "Which agents are served", `docs/results/00-mac-memory-spike.md` §9
 - [ ] 7일 연속 운영하면서 성공, 실패, 소요 시간을 `docs/results/02-daily-run-log.md`에 기록
 
@@ -538,6 +549,18 @@ GPU 세션 런북(`bench/gpu/runbook.md`):
     - `docs/results/00-mac-memory-spike.md` §7.6
     - `docs/troubleshooting.md` 3번
   - 기존 이슈를 먼저 검색한 뒤, 이슈 댓글 또는 새 이슈로 제출한다.
+- [ ] 후보 5: **`hermes tools`로 저장하면 `platform_toolsets`의 `no_mcp`가 지워져 MCP 서버가 다시 켜짐**
+  - 관찰(Hermes v1.0.3 `0d1146454c`): `_save_platform_tools`(`hermes_cli/tools_config.py`)가 저장할 때 `no_mcp`를 뺀다. 코드 주석에 따르면 선택 화면에서 MCP를 다시 켤 방법이 없어서 **일부러** 지운다.
+  - 문제: 선택 화면만이 아니라 `hermes tools enable/disable` 명령도 같은 함수를 쓴다. 그래서 도구를 **끄는** 명령이 등록된 MCP 서버를 모두 켠다. 출력에는 `✓ Disabled: tts`만 나오고 경고가 없다.
+  - 재현 절차(임시 `HERMES_HOME`에서 재현함, 2026-12-15)
+    1. `config.yaml`에 `platform_toolsets.discord: [web, no_mcp]`와 `mcp_servers.study`를 넣는다. 이때 Discord에 켜지는 툴셋은 `web`이다.
+    2. `hermes tools disable --platform discord tts`
+    3. `config.yaml`이 `discord: [web]`으로 바뀌고, 켜지는 툴셋은 `study, web`이 된다.
+  - 선택 화면(`hermes tools`)에서 저장하는 경우는 코드로만 확인했다.
+  - 제안할 방향: `enable/disable` 명령은 `no_mcp`를 보존하고, 선택 화면은 지우기 전에 알린다. 의도된 동작이 섞여 있으므로 이슈로 먼저 묻는다.
+- [ ] 후보 6: **`hermes tools disable --platform <플랫폼> <서버>:<도구>`가 플랫폼을 무시하고, `include`가 있으면 효과가 없음**
+  - 관찰: `--platform discord study:save_daily_lesson`을 실행하면 `✓ Disabled`가 나오지만, 서버 공통의 `mcp_servers.study.tools.exclude`에만 적힌다. `tools.include`가 있으면 `exclude`는 무시되므로(`tools/mcp/models.py` `ToolFilterPolicy.from_raw`) 도구는 계속 켜져 있다.
+  - 설정 파일의 변화는 재현했고, 도구가 계속 켜져 있다는 것은 코드로만 확인했다. 실제 세션으로 **(확인 필요)**
 - [ ] `study-mcp`를 별도 패키지로 정리하고 README, 사용 예시(Hermes와 다른 MCP 클라이언트) 작성
 
 **완료 기준**
