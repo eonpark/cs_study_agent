@@ -75,4 +75,6 @@ def sync(conn: sqlite3.Connection, curriculum: Curriculum) -> None:
         [(t.id, t.title, t.area, t.level, t.description, i) for i, t in enumerate(curriculum.topics)],
     )
     conn.execute("DELETE FROM prerequisites")
-    conn.executemany("INSERT INTO prerequisites VALUES (?, ?)", [(t.id, p) for t in curriculum.topics for p in t.prereqs])
+    conn.executemany(
+        "INSERT INTO prerequisites VALUES (?, ?)", [(t.id, p) for t in curriculum.topics for p in t.prereqs]
+    )

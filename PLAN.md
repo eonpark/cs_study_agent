@@ -260,6 +260,7 @@ cs_study_agent/
 │   ├── Dockerfile
 │   ├── src/study_mcp/
 │   │   ├── server.py               # 도구 정의, stdio/HTTP 진입점
+│   │   ├── service.py              # 도구 4개의 실제 동작(MCP와 무관, DB 읽기/쓰기)
 │   │   ├── db.py                   # 스키마, 마이그레이션
 │   │   ├── curriculum.py           # YAML 로드, DAG 검증
 │   │   ├── scheduler.py            # 다음 주제 점수, 복습 주기

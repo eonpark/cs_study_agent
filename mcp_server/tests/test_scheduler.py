@@ -26,6 +26,7 @@ def score(t, studied=(), area_last=None):
 
 # --- candidates
 
+
 def test_first_day_offers_only_topics_without_prerequisites():
     topics = [topic("os.a", ord=0), topic("os.b", ord=1, prereqs=("os.a",)), topic("db.a", ord=2)]
     assert ids(rank(topics, {}, TODAY, 3)) == ["os.a", "db.a"]
@@ -43,6 +44,7 @@ def test_nothing_to_offer_returns_empty_list():
 
 # --- scores
 
+
 @pytest.mark.parametrize(("level", "expected"), [(1, 45), (2, 40), (3, 35)])
 def test_new_topic_score_by_level(level, expected):
     assert score(topic("os.a", level=level)) == expected
@@ -53,7 +55,9 @@ def test_review_score_around_due_date_and_cap(overdue, expected):
     assert score(topic("os.a", studied=True, due=ago(overdue))) == expected
 
 
-@pytest.mark.parametrize(("correct", "total", "expected"), [(5, 9, 30), (3, 5, None), (6, 10, None), (0, 3, 30), (0, 0, None)])
+@pytest.mark.parametrize(
+    ("correct", "total", "expected"), [(5, 9, 30), (3, 5, None), (6, 10, None), (0, 3, 30), (0, 0, None)]
+)
 def test_weak_is_strictly_below_sixty_percent(correct, total, expected):
     t = topic("os.a", studied=True, due=TODAY + timedelta(days=1), recent_correct=correct, recent_total=total)
     assert score(t) == expected
@@ -65,6 +69,7 @@ def test_due_and_weak_add_up():
 
 
 # --- recent-area penalty
+
 
 @pytest.mark.parametrize(("days", "expected"), [(0, 15), (1, 12), (4, 3), (5, 0), (6, 0), (-1, 15)])
 def test_area_penalty_window(days, expected):
@@ -109,6 +114,7 @@ def test_five_equal_areas_rotate_in_five_days():
 
 # --- order, limit and area cap
 
+
 def test_ties_follow_curriculum_order_not_input_order():
     topics = [topic("os.z", ord=0), topic("db.a", ord=1), topic("net.m", ord=2)]
     assert ids(rank(reversed(topics), {}, TODAY, 3)) == ["os.z", "db.a", "net.m"]
@@ -121,6 +127,7 @@ def test_at_most_two_topics_per_area():
 
 
 # --- review intervals
+
 
 @pytest.mark.parametrize(
     ("step", "correct", "total", "expected"),
