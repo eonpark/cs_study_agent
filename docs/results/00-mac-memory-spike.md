@@ -511,3 +511,98 @@ PLAN.md R1의 대안 순서:
   - `web.extract_backend`를 지정한다. 키가 있는 서비스를 쓰거나, 해당 서비스의 무료 등급을 `web.provider_tier`로 고정한다. 이 경우 추출할 URL은 외부로 나간다.
   - 추출 없이 검색 결과 요약(snippet)만 쓴다.
 
+
+## 9. Discord 연결 (2026-12-15)
+
+### 9.1 설정과 gateway 구조
+
+- 비밀값은 `~/.hermes/profiles/cs-study/.env`에만 둔다: `DISCORD_BOT_TOKEN`, `DISCORD_ALLOWED_USERS`(숫자 사용자 ID 1개), `DISCORD_HOME_CHANNEL`(채널 ID). 키 이름은 Hermes 문서 `user-guide/messaging/discord.md`와 같다.
+- Developer Portal
+  - Privileged Intents: Message Content, Server Members(둘 다 문서상 필수)
+  - 권한: View Channels, Send Messages, Embed Links, Attach Files, Read Message History(최소), Create Public Threads, Send Messages in Threads, Add Reactions(권장)
+- **gateway는 호스트당 하나다(Hermes v1.0.3).**
+  - `cs-study gateway run`은 "Profile 'cs-study' does not get a gateway of its own"으로 거부된다.
+  - 기본 프로필에서 띄운 `hermes gateway run`이 `profiles/` 아래 모든 프로필을 한 프로세스에서 처리한다(multiplexing, 기본값). 로그: `✓ discord connected (profile: cs-study)`, `Cron scheduler will tick 2 profile(s): ['default', 'cs-study']`
+  - 이번에는 서비스로 등록하지 않고 백그라운드 프로세스로만 띄웠다. 상시 실행(launchd) 방식은 2단계에서 정한다(PLAN 2단계).
+  - 기본 프로필에는 Discord 토큰과 cron 작업이 없다. 기본 프로필의 모델 설정은 외부 API 모델이라, 기본 프로필로 들어오는 메시지가 생기지 않게 한다.
+- 처음 시작할 때 Discord용 Python 패키지가 자동 설치됐다(`Platform 'Discord' dependencies missing — attempting install...`, 약 8초). Opus 코덱이 없어 음성 재생은 꺼진다(이 프로젝트에서는 쓰지 않음).
+- 허용되지 않은 사용자: 문서 근거로만 확인했다. 처리 순서의 1단계가 `DISCORD_ALLOWED_USERS` 확인이다. 허용 목록, 승인된 페어링, `DISCORD_ALLOW_ALL_USERS`/`GATEWAY_ALLOW_ALL_USERS`(기본 false) 중 하나에 해당하지 않으면 거부된다(`discord.md` "Discord Gateway Model", 환경변수 표).
+
+### 9.2 연결 결과와 걸린 시간
+
+| 항목 | 결과 | 시간 |
+|---|---|---|
+| gateway 시작 → Discord 연결(첫 실행) | `Connected as csbot#2731` | 약 13초(패키지 설치 8초 포함) |
+| gateway 재시작 → Discord 연결 | 같음 | 약 5초(시작 로그 기준), 프로세스 실행부터 약 10초 |
+| 홈 채널 테스트 메시지(`cs-study send --to discord`) | `success: true`, 사용자 수신 확인 | 3.2초 |
+| 멘션 질문 답장 | 수신(아래 9.3) | 236초, 338초 |
+| 멘션 질문 답장(툴셋 축소 후, 한국어) | 수신(아래 9.6) | 40.1초 |
+
+- 홈 채널 첫 시도는 `404 Unknown Channel`로 실패했다. `DISCORD_HOME_CHANNEL`에 채널 ID가 아니라 서버(길드) ID가 들어 있었다(`docs/troubleshooting.md` 5번).
+- 근거: `bench/results/mac/discord/discord_test_evidence.txt`
+
+### 9.3 멘션 테스트 응답 시간
+
+두 질문이 17초 간격으로 들어왔다. Ollama는 한 번에 요청 하나만 처리하므로(`OLLAMA_NUM_PARALLEL=1`) 뒤 요청은 앞 요청이 끝날 때까지 기다렸다. 생각 토큰은 세션에 저장된 reasoning 텍스트를 같은 모델 토크나이저로 센 값이다(Ollama `raw` 프롬프트의 `prompt_eval_count`).
+
+| 질문 | 요청 | 대기 | 입력(새로 처리 / 전체) | prefill | 생각 토큰 | 본문 토큰 | 생성(토큰, 시간, 속도) | Discord까지 |
+|---|---|---|---|---|---|---|---|---|
+| "프로세스와 스레드의 차이를 두 문장으로 설명해 줘." | #1 | 약 86초 | 11,633 / 15,066 | 41.9초 | 2,335 | 39 | 2,377, 106.8초, 22.2 tok/s | **235.9초** |
+| "답좀" | #1 | 0 | 15,010 / 15,011 | 51.5초 | 1,140 | 0(도구 호출 20) | 1,176, 51.1초, 23.0 tok/s | |
+| | `clarify` 대기 | | | | | | 90.7초(시간 초과) | |
+| | #2 | 약 59초 | 1,248 / 16,258 | 7.4초 | 1,567 | 9 | 1,579, 72.7초, 21.7 tok/s | **338.4초** |
+
+- 시간의 대부분은 **생각 토큰 생성**이다. 두 문장 답(본문 39토큰)에 생각 2,335토큰, 생성 107초가 걸렸다.
+- **입력이 CLI보다 약 3.7배 크다**(CLI 4,108토큰 → Discord 15,011토큰). 원인은 플랫폼별 툴셋이다. §7.5에서 줄인 툴셋(web, file)은 `cli` 플랫폼에만 적용됐다. `discord` 플랫폼에는 기본값 18개(`terminal`, `browser`, `computer_use`, `code_execution`, `delegation`, `cronjob` 등)가 켜져 있다(`cs-study tools list --platform discord`). 그래서 첫 요청 prefill이 약 50초다.
+- 대화형 응답 시간 개선은 3단계에서 한다(PLAN §5.1 Instruct-2507 비교 목적에 추가). Discord 플랫폼 툴셋은 보안 문제라 이번 단계에서 바로 줄였다(§9.6).
+- 덧붙여 응답 직후 Hermes가 세션 제목 생성 요청을 같은 Ollama로 보낸다. 앞 요청이 처리 중이라 30초 제한에 걸려 실패했다(`Title generation failed: Request timed out`, Ollama 로그의 `500 | 29.99s`). 답장에는 영향이 없다.
+
+### 9.4 `clarify` 동작 ("답좀")
+
+- 모델이 첫 요청에서 `clarify` 도구를 불렀다: `{"questions":[{"question":"What specific question or task would you like help with?"}]}`
+- gateway가 Discord에 확인 카드를 1건 보냈고, 90초(`agent.clarify_timeout` 기본값) 동안 답을 기다렸다. 답이 없어 `"outcome": "timed_out"`이 모델에 돌아갔다.
+- 모델은 두 번째 요청에서 본문으로 같은 질문("What specific task would you like help with?")을 다시 보냈다.
+- **"Hermes needs your input"이 두 번 보인 이유**
+  - 로그상 `clarify` 호출과 카드 전송은 1건이다.
+  - Hermes Discord 어댑터(`plugins/platforms/discord/adapter.py` `send_clarify`)는 카드 한 건에 같은 제목을 두 번 넣는다. 메시지 본문 첫 줄 `❓ **Hermes needs your input**`과 임베드 제목 `❓ Hermes needs your input`이다. 그래서 메시지 한 건 안에 제목이 두 번 보인다.
+  - 따라서 사용자가 받은 것은 (1) 제목이 두 번 들어간 확인 카드 1건과 (2) 90초 뒤 본문으로 다시 물은 답장 1건이다. Discord 화면에서도 카드 한 장 안에 제목이 두 번 보인 것으로 확인했다(사용자 확인).
+- cron에서는 `clarify`가 항상 꺼진다(Hermes `cron/scheduler.py`). 그래도 작업 정의에서 명시적으로 빼고, 스킬에 "되묻지 말고 진행"을 넣는다(PLAN 2단계).
+
+### 9.5 한국어 응답
+
+- 첫 테스트 답은 영어였다. 질문은 한국어였지만 Hermes 기본 정체성 문서(`SOUL.md`)에 언어 지시가 없었다.
+- 대응: Hermes의 정식 방법인 프로필 `SOUL.md`(시스템 프롬프트 1번 자리, `user-guide/features/personality.md`, `configuration.mdx` "Context Files")에 "항상 한국어로 답한다"는 `## Language` 절을 추가했다.
+  - 기본 문구는 그대로 두고 덧붙였다. 저장소 사본: `hermes/cs-study/SOUL.md`
+  - `display.language`는 Hermes가 내보내는 고정 문구(승인 안내 등)만 번역하고, 모델 답의 언어는 바꾸지 않는다.
+- CLI 확인(같은 질문, 1회): 한국어로 답했다. 31초. `bench/results/mac/discord/cli_korean_check.out`
+- Discord 확인(1회, §9.6의 도구 축소 후): 한국어로 답했다. 질문은 "멀티 프로세스와 멀티스레드의 차이를 두 문장으로 설명해 줘."로 9.3의 질문과 표현이 조금 다르다.
+  - 답: "멀티 프로세스는 각 프로세스가 독립적인 메모리 공간을 가지며, 프로세스 간 통신이 복잡합니다. 멀티스레드는 같은 프로세스 내에서 여러 스레드가 공유 메모리 공간을 사용하여 병렬 처리를 효율적으로 수행할 수 있습니다."
+  - 시간과 토큰은 §9.6 표
+
+### 9.6 Discord 툴셋 축소 (보안, 2026-12-15)
+
+- 문제: §7.5에서 줄인 툴셋은 `cli` 플랫폼에만 적용됐다. Discord에는 기본 툴셋 18개가 켜져 있어, 허용된 사용자라도 채팅으로 `terminal`, `computer_use`, `code_execution`, `browser`, `delegation`, `cronjob` 등을 부를 수 있었다(`docs/troubleshooting.md` 6번).
+- 대응: Discord에는 `web`만 남겼다. `file`도 뺐다. study MCP는 1단계에서 추가한다.
+  - `cs-study tools disable --platform discord <web 외 17개>` → 프로필 `config.yaml`의 `platform_toolsets.discord: [web]`
+  - 확인: `cs-study tools list --platform discord`에서 `web`만 enabled
+- 프롬프트 크기(`cs-study prompt-size --platform discord --json`, 바이트 기준)
+
+| | 시스템 프롬프트 | 도구 스키마 | 합계 |
+|---|---|---|---|
+| 축소 전 | 15,824 B | 21개, 43,472 B | 59,296 B |
+| 축소 후 | 9,368 B | 2개, 1,879 B | **11,247 B (−81%)** |
+| 참고: CLI(file, web) | 12,644 B | 6,981 B | 19,625 B |
+
+- 실제 Discord 요청의 입력 토큰(Hermes `API call` 로그의 `in=`, Ollama `task.n_tokens`)
+
+| | 입력 토큰 | prefill | 생각 토큰 | 본문 토큰 | 생성(토큰, 시간, 속도) | Discord까지 |
+|---|---|---|---|---|---|---|
+| 축소 전(9.3, 첫 질문) | 15,066(대기 포함, 새로 처리 11,633) | 41.9초 | 2,335 | 39 | 2,377, 106.8초, 22.2 tok/s | 235.9초 |
+| 축소 후(9.5 한국어 확인) | **2,834 (−81%)** | **8.0초** | 약 1,140 | 80 | 1,222, 31.0초, 39.4 tok/s | **40.1초** |
+
+- 입력이 15,011토큰("답좀" 첫 요청, 대화 기록 없음)에서 2,834토큰으로 약 81% 줄었다. CLI(file, web) 4,108토큰보다도 작다.
+- gateway에서 축소가 적용됐다는 근거
+  - gateway 시작 로그에는 프로필별 도구 목록이 나오지 않는다. 시작 로그의 `19 tool schema(s) materialized`는 기본 프로필의 사전 준비 단계라 근거가 되지 않는다.
+  - 대신 실제 요청의 입력 크기가 축소 후 `prompt-size`(web만)와 맞고, 축소 전 15K와는 크게 다르다. 이번 답장은 도구를 부르지 않았다(`tool_calls` 0, `tool_turns=0`).
+- 같은 4B 모델인데 생성 속도가 22 → 39 tok/s로 올랐다. 생성 중 참조하는 컨텍스트(KV 캐시)가 15K → 3K로 줄어든 영향으로 본다. 대기 없이 바로 처리된 점도 차이다.
+- 근거: `bench/results/mac/discord/prompt_size_discord_before.json`, `prompt_size_discord_after.json`, `prompt_size_cli_now.json`, `discord_test_evidence.txt`(마지막 절)
