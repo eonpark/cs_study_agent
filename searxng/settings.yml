@@ -1,0 +1,15 @@
+# SearXNG 설정 (기본값 위에 덮어쓰는 항목만). https://docs.searxng.org/admin/settings/
+# server.secret_key는 여기 적지 않는다. compose.yaml이 .env의 SEARXNG_SECRET으로 넣는다.
+use_default_settings: true
+
+server:
+  # 로컬 전용 인스턴스라 봇 제한(limiter, valkey 필요)과 이미지 프록시를 끈다.
+  limiter: false
+  public_instance: false
+  image_proxy: false
+
+search:
+  # Hermes web_search가 JSON API를 쓴다(기본값은 html만).
+  formats:
+    - html
+    - json

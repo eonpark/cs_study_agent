@@ -43,8 +43,7 @@ build/
 .idea/
 .vscode/
 
-# SearXNG 로컬 설정 (secret_key 포함)
-searxng/settings.yml
+# SearXNG: searxng/settings.yml은 비밀값 없이 커밋한다. secret_key는 .env의 SEARXNG_SECRET으로 넣는다.
 
 # 측정 중 복사한 Hermes 내부 로그 폴더 (agent/gateway 로그, 업데이트 영수증 등)
 bench/results/**/*_hermes_logs/
