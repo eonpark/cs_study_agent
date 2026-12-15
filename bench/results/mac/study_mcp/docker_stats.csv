@@ -1,0 +1,13 @@
+phase,name,mem_usage_limit,mem_perc,cpu_perc
+idle,study-mcp,54.77MiB / 256MiB,21.39%,0.18%
+idle,searxng,152.5MiB / 512MiB,29.79%,0.31%
+idle,study-mcp,54.77MiB / 256MiB,21.39%,0.23%
+idle,searxng,152.5MiB / 512MiB,29.79%,0.32%
+idle,study-mcp,54.77MiB / 256MiB,21.39%,0.19%
+idle,searxng,152.5MiB / 512MiB,29.79%,0.29%
+after_load,study-mcp,60.53MiB / 256MiB,23.65%,0.33%
+after_load,searxng,152.5MiB / 512MiB,29.79%,0.21%
+after_load,study-mcp,60.53MiB / 256MiB,23.65%,0.45%
+after_load,searxng,152.5MiB / 512MiB,29.79%,0.35%
+after_load,study-mcp,60.53MiB / 256MiB,23.65%,0.27%
+after_load,searxng,152.5MiB / 512MiB,29.79%,0.35%
