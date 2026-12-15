@@ -173,24 +173,31 @@ flowchart LR
 | `submit_quiz_answers` | `quiz_id`, `answers`(예: `"1B 2A 3C"` 또는 배열) | 채점 결과, 해설용 정답, 갱신된 정답률 | **서버가 채점한다.** LLM이 채점하지 않음 |
 
 - 다음 주제 점수 계산(단순하고 설명 가능하게):
-  - 선수 주제를 모두 학습한 주제만 후보가 된다.
-  - 점수 = 미학습 가중치 + 복습 지연 가중치 + 취약 가중치
-  - 복습 간격은 1, 3, 7, 14일로 늘리고, 오답이 나오면 처음 간격으로 되돌린다.
+  - 후보: ① 선수 주제를 모두 학습한 미학습 주제, ② 복습 예정일이 된 주제, ③ 취약 주제. "학습함"은 수업 기록이 1개 이상 있다는 뜻이다(퀴즈 통과까지 요구하면 진도가 막힌다).
+  - 점수 = 미학습 `50 − 5×level` + 복습 `60 + 3×min(지연일, 10)` + 취약(최근 3회 정답률 < 60%) `30`. 해당하는 항목만 더한다. 동점이면 `topics.yaml`에 적힌 순서로 정한다.
+  - 상위 3개 중 같은 영역은 최대 2개로 제한한다.
+  - 복습 간격은 1, 3, 7, 14일이고 14일 다음은 14일을 유지한다. 만점이면 다음 간격으로, 60% 이상이면 같은 간격 유지, 60% 미만이면 1일로 되돌린다.
+    - 처음 안은 "오답이 나오면 처음 간격으로"였다(2026-12-15 변경). 퀴즈가 3문항이라 하나만 틀려도 1일로 돌아가면, 복습이 쌓여 새 주제를 배울 날이 줄어든다.
+  - 날짜는 KST로 계산하고 저장은 UTC로 한다.
+- 입력 검증(2026-12-15 확정)
+  - `get_next_topics`: `limit`은 1~5
+  - `save_daily_lesson`: 없는 `topic_id`는 오류, 퀴즈 1~5문항(기본 3), 보기 4개, `answer_index` 0~3, 출처는 http(s) URL만. 문항에 선택 필드 `explanation`을 둔다.
+  - `submit_quiz_answers`: `"1B 2A 3C"`, `"B A C"`, 배열을 받는다. 빠진 문항은 오답이고, 해석할 수 없으면 채점하지 않고 오류를 돌려준다. 복습 일정과 정답률에는 **첫 시도만** 반영한다(정답을 본 뒤 다시 제출해 점수를 올리는 것을 막는다).
 - 3단계 실험 변형: 도구 수를 3개로 줄이기(`get_learning_status`를 `get_next_topics`에 합침), `--script`로 후보를 미리 주입하기
 
-### 2.2 SQLite 스키마 (초안)
+### 2.2 SQLite 스키마
 
 ```
-topics(id TEXT PK, title, area, level, description)
-prerequisites(topic_id, prereq_id)        -- DAG, 로드 시 사이클 검사
-lessons(id PK, topic_id, studied_at, summary, sources_json)
-quizzes(id PK, lesson_id, items_json)     -- 정답 포함
-quiz_attempts(id PK, quiz_id, answered_at, correct, total, answers_json)
-reviews(topic_id PK, last_reviewed_at, interval_days, due_at)
-tool_calls(id PK, ts, client, tool, args_json, ok, error, latency_ms)   -- 감사 로그(측정용)
+topics(id TEXT PK, title, area, level, description, ord, active)   -- YAML에서 빠지면 active=0
+prerequisites(topic_id, prereq_id, PK(topic_id, prereq_id))        -- DAG, 로드 시 사이클 검사
+lessons(id PK, topic_id, studied_at, summary, sources_json, created_at)
+quizzes(id PK, lesson_id, items_json, created_at)                  -- 정답 포함
+quiz_attempts(id PK, quiz_id, answered_at, correct, total, answers_json, is_first, created_at)
+reviews(topic_id PK, last_reviewed_at, interval_days, due_at, step, last_score)
+tool_calls(id PK, ts, client, tool, args_json, ok, error, latency_ms)   -- 감사 로그(측정용), args_json은 2KB까지
 ```
 
-커리큘럼 원본은 `curriculum/topics.yaml`로 Git에서 관리한다. 서버가 시작할 때 DB에 반영(upsert)한다.
+스키마 버전은 `PRAGMA user_version`으로 관리하고, WAL 모드와 외래키를 켠다. 커리큘럼 원본은 `curriculum/topics.yaml`로 Git에서 관리한다. 서버가 시작할 때 DB에 반영(upsert)한다.
 
 ### 2.3 에이전트 동작 흐름 (개선안)
 
@@ -324,7 +331,7 @@ cs_study_agent/
 
 작업:
 - [ ] `curriculum/topics.yaml` 작성
-  - 운영체제, 네트워크, DB, 자료구조/알고리즘, 컴퓨터구조 5개 영역에서 각 8~12개 주제
+  - 운영체제, 네트워크, DB, 자료구조/알고리즘, 컴퓨터구조 5개 영역에서 각 8~11개, 모두 49개 주제
   - 예: 프로세스 → 스레드 → 동기화 → 데드락
 - [ ] DB 스키마, YAML 로드, DAG 사이클 검사
 - [ ] `scheduler.py`(점수, 복습 주기), `grading.py`
