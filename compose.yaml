@@ -1,6 +1,26 @@
 # 맥 로컬 서비스. PLAN.md §3: study-mcp + searxng, Docker Desktop 전체 메모리 4GB 이내.
-# 실행: docker compose up -d   (.env에 SEARXNG_SECRET 필요, .env.example 참고)
+# 실행: docker compose up -d   (.env에 SEARXNG_SECRET 필요, .env.example 참고). 코드를 바꾼 뒤에는 --build
 services:
+  study-mcp:
+    build: ./mcp_server
+    image: study-mcp:local
+    container_name: study-mcp
+    ports:
+      # 인증이 없으므로 로컬에서만 접근한다.
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - study-data:/data
+      # 커리큘럼을 고치면 `docker compose restart study-mcp`로 반영한다.
+      - ./curriculum:/curriculum:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 256m
+    restart: unless-stopped
+
   searxng:
     # 버전 태그로 고정한다(2026-12-12 빌드, latest와 같은 이미지였음).
     image: searxng/searxng:2026.12.12-24d2ed53d
@@ -26,4 +46,5 @@ services:
     restart: unless-stopped
 
 volumes:
+  study-data:
   searxng-cache:
