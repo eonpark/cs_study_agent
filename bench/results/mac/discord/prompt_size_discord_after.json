@@ -1,0 +1,49 @@
+{
+  "platform": "discord",
+  "model": "qwen3-4b-cs",
+  "system_prompt": {
+    "chars": 9322,
+    "bytes": 9368
+  },
+  "skills_index": {
+    "chars": 0,
+    "bytes": 0
+  },
+  "memory": {
+    "chars": 0,
+    "bytes": 0
+  },
+  "user_profile": {
+    "chars": 0,
+    "bytes": 0
+  },
+  "tools": {
+    "count": 2,
+    "json_bytes": 1879
+  },
+  "sections": [
+    [
+      "stable (identity/guidance/skills)",
+      8390,
+      8434
+    ],
+    [
+      "context (AGENTS.md/cwd files)",
+      0,
+      0
+    ],
+    [
+      "volatile (memory/profile/timestamp)",
+      930,
+      932
+    ]
+  ],
+  "skills_breakdown": [],
+  "toolsets_breakdown": [
+    {
+      "toolset": "web",
+      "tool_count": 2,
+      "json_bytes": 1875
+    }
+  ]
+}

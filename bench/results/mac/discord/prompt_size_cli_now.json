@@ -1,0 +1,54 @@
+{
+  "platform": "cli",
+  "model": "qwen3-4b-cs",
+  "system_prompt": {
+    "chars": 12576,
+    "bytes": 12644
+  },
+  "skills_index": {
+    "chars": 0,
+    "bytes": 0
+  },
+  "memory": {
+    "chars": 0,
+    "bytes": 0
+  },
+  "user_profile": {
+    "chars": 0,
+    "bytes": 0
+  },
+  "tools": {
+    "count": 6,
+    "json_bytes": 6981
+  },
+  "sections": [
+    [
+      "stable (identity/guidance/skills)",
+      10836,
+      10896
+    ],
+    [
+      "context (AGENTS.md/cwd files)",
+      810,
+      816
+    ],
+    [
+      "volatile (memory/profile/timestamp)",
+      926,
+      928
+    ]
+  ],
+  "skills_breakdown": [],
+  "toolsets_breakdown": [
+    {
+      "toolset": "file",
+      "tool_count": 4,
+      "json_bytes": 5094
+    },
+    {
+      "toolset": "web",
+      "tool_count": 2,
+      "json_bytes": 1875
+    }
+  ]
+}
