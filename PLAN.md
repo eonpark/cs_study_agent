@@ -78,7 +78,7 @@
 - 키가 전혀 없으면 Exa/Parallel/Firecrawl/Keenable의 무료 공개 한도를 돌아가며 쓴다. 이 기능은 `web.keyless_fallback`으로 끌 수 있다.
 - `web_extract`는 기본 15,000자 예산(`web.extract_char_limit`)으로 잘라서 반환하고, 결과를 캐시한다(`~/.hermes/cache/web/`).
 - 근거: `user-guide/features/web-search.md`, `user-guide/configuration.mdx` 3079행 부근
-- **(확인 필요)** 검색과 추출을 따로 지정하는 정확한 설정 키 이름. 문서의 "Per-capability configuration" 절을 0단계에서 확인한다.
+- **(확인 완료, 0단계)** 검색과 추출을 따로 지정하는 설정 키는 `web.search_backend`와 `web.extract_backend`다. SearXNG 주소는 `.env`의 `SEARXNG_URL`이다. Hermes v1.0.3 `user-guide/features/web-search.md`의 "Pair SearXNG with an extract provider" 절이 근거다. 적용 결과는 `docs/results/00-mac-memory-spike.md` §8.
 
 ### 0.6 기여 가이드와 이슈 현황
 - 우선순위: 버그 수정 > 크로스플랫폼(macOS 포함) > 보안 > 성능·견고성 > 스킬 > 도구 > 문서
@@ -1023,8 +1023,7 @@ build/
 .idea/
 .vscode/
 
-# SearXNG 로컬 설정 (secret_key 포함)
-searxng/settings.yml
+# SearXNG: searxng/settings.yml은 비밀값 없이 커밋한다. secret_key는 .env의 SEARXNG_SECRET으로 넣는다.
 ```
 
 ---
@@ -1033,8 +1032,7 @@ searxng/settings.yml
 
 처리 시점은 [0단계] 또는 [5단계 준비]로 표시했다.
 
-1. [0단계] 웹 검색과 추출을 따로 지정하는 정확한 설정 키
-   - 확인할 곳: `features/web-search.md`의 "Per-capability configuration"
+1. [0단계] ~~웹 검색과 추출을 따로 지정하는 정확한 설정 키~~ **확인 완료(2026-12-15)**: `web.search_backend`, `web.extract_backend`, SearXNG 주소는 `SEARXNG_URL`. §0.5와 `docs/results/00-mac-memory-spike.md` §8 참고
 2. [0단계] qwen3:8b를 Ollama에서 64K로 설정했을 때의 품질과 실제 메모리 사용량
 3. [0단계] 4B급 비교 모델의 KV 캐시 크기를 계산해서 최종 선정
 4. [0단계] 맥에서 gateway를 상시 실행하는 권장 방식(launchd 등)
