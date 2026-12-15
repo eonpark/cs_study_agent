@@ -2,7 +2,7 @@
 # GitHub Actions CI를 로컬에서 최대한 비슷하게 돌린다.
 #
 # - 커밋된 내용만 깨끗한 클론으로 가져온다(.env, 커밋 안 한 파일, 로컬 설정이 없는 상태).
-# - .github/workflows/ci.yml의 lint job에 있는 run: 단계를 그대로, 빈 환경변수로 실행한다.
+# - .github/workflows/ci.yml의 모든 job에 있는 run: 단계를 그대로, 빈 환경변수로 실행한다.
 #   GitHub 기본 셸과 같은 bash --noprofile --norc -eo pipefail을 쓴다.
 # - actionlint가 설치되어 있으면 워크플로 파일 자체(문법, 식, 컨텍스트)도 검사한다.
 #   run: 단계 실행만으로는 워크플로 파일이 GitHub에서 유효한지 알 수 없다.
@@ -27,22 +27,27 @@ else
   echo "actionlint not installed: workflow file itself is NOT checked (see docs/ci-local.md)"
 fi
 
-echo "== python venv (setup-python 대신)"
+echo "== python venv (setup-python, setup-uv 대신)"
 python3 -m venv "$tmp/venv"
-"$tmp/venv/bin/pip" -q --disable-pip-version-check install pyyaml
+"$tmp/venv/bin/pip" -q --disable-pip-version-check install pyyaml uv
 
 "$tmp/venv/bin/python" - "$tmp/repo/.github/workflows/ci.yml" "$tmp/steps" <<'EOF'
-import os, sys, yaml
+import os, shlex, sys, yaml
 wf = yaml.safe_load(open(sys.argv[1]))
 out = sys.argv[2]
 os.makedirs(out)
-for i, step in enumerate(wf["jobs"]["lint"]["steps"]):
-    if "run" not in step:
-        print(f"skip (uses: {step.get('uses')})")
-        continue
-    name = step.get("name", f"step{i}")
-    with open(os.path.join(out, f"{i:02d}.sh"), "w") as f:
-        f.write(f"# {name}\n{step['run']}")
+n = 0
+for job, spec in wf["jobs"].items():
+    for step in spec["steps"]:
+        if "run" not in step:
+            print(f"skip {job}: uses {step.get('uses')}")
+            continue
+        if "if" in step or "env" in step:
+            sys.exit(f"{job}/{step.get('name')}: step 'if'/'env' is not supported by ci_local.sh")
+        cwd = shlex.quote(step.get("working-directory", "."))
+        with open(os.path.join(out, f"{n:02d}.sh"), "w") as f:
+            f.write(f"# {job}: {step.get('name', 'run')}\ncd {cwd}\n{step['run']}")
+        n += 1
 EOF
 
 # 빈 환경: 로컬 셸의 SEARXNG_SECRET 같은 값이 섞이지 않게 한다.

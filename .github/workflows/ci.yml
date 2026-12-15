@@ -1,5 +1,4 @@
-# CI 골격. PLAN.md §3: ruff + pytest + docker build.
-# 지금은 bench/ 스크립트 검사만 실제로 돈다. mcp_server/가 생기면 아래 단계가 켜진다.
+# PLAN.md §3: ruff + pytest + docker build. 로컬에서는 scripts/ci_local.sh로 돌린다.
 name: ci
 
 on:
@@ -21,7 +20,7 @@ jobs:
       - name: ruff
         run: |
           pip install ruff
-          ruff check bench
+          ruff check bench mcp_server
       - name: shell syntax
         run: |
           for f in bench/*.sh scripts/*.sh; do bash -n "$f"; done
@@ -58,29 +57,18 @@ jobs:
             exit 1
           fi
 
-  # hashFiles()는 job 단위 if:에서 쓸 수 없다(그 시점에는 저장소가 체크아웃되지 않음).
-  # 쓰면 워크플로 파일 전체가 무효가 되어 어떤 job도 돌지 않는다. 그래서 step 단위 if:로 건다.
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: skip until mcp_server exists
-        if: ${{ hashFiles('mcp_server/pyproject.toml') == '' }}
-        run: echo "mcp_server/pyproject.toml not found; pytest skipped"
       - uses: astral-sh/setup-uv@v5
-        if: ${{ hashFiles('mcp_server/pyproject.toml') != '' }}
       - name: pytest
-        if: ${{ hashFiles('mcp_server/pyproject.toml') != '' }}
         working-directory: mcp_server
-        run: uv run pytest
+        run: uv run --locked pytest
 
   docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: skip until mcp_server exists
-        if: ${{ hashFiles('mcp_server/Dockerfile') == '' }}
-        run: echo "mcp_server/Dockerfile not found; docker build skipped"
       - name: docker build
-        if: ${{ hashFiles('mcp_server/Dockerfile') != '' }}
         run: docker build -t study-mcp:ci mcp_server

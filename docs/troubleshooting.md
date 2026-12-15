@@ -174,18 +174,23 @@ cs-study config get web | grep -E "search_backend|keyless_fallback"
 - 실제 피해는 없었다. 테스트 답장들은 `clarify` 외에 도구를 부르지 않았다.
 
 **대응**
-- Discord에는 `web`만 남겼다. `file`도 뺐다. study MCP는 1단계에서 추가한다.
+- Discord에는 `web`만 남겼다. `file`도 뺐다. study MCP는 2단계에서 추가한다.
   ```bash
   cs-study tools list --platform discord          # 켜진 툴셋 확인
   cs-study tools disable --platform discord <web 외 툴셋 이름...>
   ```
-  → 프로필 `config.yaml`: `platform_toolsets.discord: [web]`. gateway를 다시 시작해야 적용된다.
+  → 프로필 `config.yaml`: `platform_toolsets.discord: [web]`(1단계부터는 아래 이유로 `[web, no_mcp]`). gateway를 다시 시작해야 적용된다.
 - 확인
   - 설정: `cs-study tools list --platform discord`에 `web`만 enabled
   - 크기: `cs-study prompt-size --platform discord --json` 59,296 B → 11,247 B(−81%)
   - 실제 요청: Discord 질문의 입력 15,011토큰 → 2,834토큰, 응답 236초 → 40초. gateway 시작 로그에는 프로필별 도구 목록이 없어서, 실제 요청의 입력 크기로 적용 여부를 확인했다.
+- **MCP 서버를 추가하면 같은 문제가 다시 생긴다(1단계에서 확인)**
+  - 목록에 MCP 서버 이름이 하나도 없으면 Hermes는 등록된 MCP 서버를 **모두** 그 플랫폼에 붙인다(Hermes 문서 `reference/toolsets-reference.md` "MCP server toolsets"). `discord: [web]` 그대로 study 서버를 등록하면 Discord에도 study 도구가 켜진다.
+  - 대응: study를 등록하기 전에 `discord: [web, no_mcp]`로 바꿨다. Hermes의 판정 함수로 보면 `[web]`은 `study, web`, `[web, no_mcp]`는 `web`이다.
+  - `tools list --platform`은 MCP 서버를 플랫폼과 관계없이 보여주고 `prompt-size`는 MCP 도구를 세지 않는다. 둘만 보고 꺼졌다고 판단하지 않는다.
+  - **`hermes tools`로 저장하면 `no_mcp`가 지워진다.** 선택 화면뿐 아니라 `tools enable/disable --platform discord <이름>` 명령도 그렇다. 도구를 끄는 명령이 MCP 서버를 켜는 셈이고 경고도 없다(임시 프로필에서 재현, PLAN 6단계 후보 5). 위의 `tools disable`을 쓴 뒤에는 `config.yaml`에 `no_mcp`를 다시 넣는다.
 - 앞으로: 플랫폼(Discord, cron 등)을 붙이거나 Hermes를 업데이트할 때마다 `tools list --platform <이름>`으로 다시 확인한다(PLAN §6 R15).
-- 근거: `docs/results/00-mac-memory-spike.md` §9.3, §9.6
+- 근거: `docs/results/00-mac-memory-spike.md` §9.3, §9.6, `docs/results/01-study-mcp.md` §4
 
 
 ## 7. 워크플로 파일이 무효라 CI가 한 번도 실행되지 않았는데 PR에서 실패로 드러나지 않았다

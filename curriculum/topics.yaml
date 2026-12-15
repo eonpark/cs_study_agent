@@ -1,0 +1,268 @@
+# CS 커리큘럼 원본. study-mcp가 시작할 때 읽어서 DB에 반영한다.
+# - id: <영역>.<이름>. 학습 기록이 이 값을 참조하므로 한번 쓰기 시작하면 바꾸지 않는다.
+# - level: 1(기초) ~ 3(심화). 선수 주제의 level은 자기 level보다 높지 않다.
+# - prereqs: 먼저 학습해야 하는 주제. 사이클이 있으면 서버가 시작을 거부한다.
+# - description: 하루 학습에서 다룰 범위.
+# - 점수가 같으면 이 파일에 적힌 순서대로 추천한다.
+areas:
+  os: 운영체제
+  net: 네트워크
+  db: 데이터베이스
+  dsa: 자료구조/알고리즘
+  arch: 컴퓨터구조
+
+topics:
+  # 운영체제
+  - id: os.process
+    title: 프로세스와 PCB
+    level: 1
+    prereqs: []
+    description: 프로그램과 프로세스의 차이, 프로세스 상태 전이, PCB에 저장되는 정보
+  - id: os.memory-layout
+    title: 프로세스 메모리 구조(코드, 데이터, 힙, 스택)
+    level: 1
+    prereqs: [os.process]
+    description: 네 영역에 저장되는 것과 수명, 힙과 스택의 할당 방식 차이, 스택 오버플로와 메모리 누수
+  - id: os.thread
+    title: 스레드
+    level: 1
+    prereqs: [os.process]
+    description: 프로세스와 스레드가 공유하는 자원과 따로 갖는 자원, 멀티프로세스와 멀티스레드의 장단점
+  - id: os.syscall
+    title: 시스템 콜과 사용자/커널 모드
+    level: 2
+    prereqs: [os.process, arch.interrupt]
+    description: 두 모드를 나누는 이유, 시스템 콜이 처리되는 과정, 모드 전환과 문맥 교환의 차이
+  - id: os.cpu-scheduling
+    title: CPU 스케줄링
+    level: 2
+    prereqs: [os.process]
+    description: 선점형과 비선점형, FCFS·SJF·라운드 로빈·우선순위·MLFQ 비교, 기아 상태와 에이징
+  - id: os.context-switch
+    title: 문맥 교환
+    level: 2
+    prereqs: [os.thread, arch.interrupt]
+    description: 문맥 교환이 일어나는 시점과 과정, 프로세스 간과 스레드 간 교환의 비용 차이(TLB, 캐시)
+  - id: os.ipc
+    title: 프로세스 간 통신(IPC)
+    level: 2
+    prereqs: [os.memory-layout, os.syscall]
+    description: 공유 메모리와 메시지 전달의 차이, 파이프·메시지 큐·소켓·공유 메모리의 특징과 선택 기준
+  - id: os.sync
+    title: 동기화(뮤텍스, 세마포어)
+    level: 2
+    prereqs: [os.thread]
+    description: 경쟁 상태와 임계 구역, 임계 구역 문제의 세 조건, 뮤텍스·세마포어·모니터·스핀락의 차이
+  - id: os.deadlock
+    title: 데드락
+    level: 2
+    prereqs: [os.sync]
+    description: 데드락의 네 가지 필요조건, 예방·회피(은행원 알고리즘)·탐지와 회복, 락 순서 고정
+  - id: os.virtual-memory
+    title: 가상 메모리와 페이징
+    level: 2
+    prereqs: [os.process, arch.memory-hierarchy]
+    description: 가상 주소와 물리 주소의 변환, 페이지 테이블과 TLB, 페이지 폴트 처리, 페이징과 세그멘테이션
+  - id: os.page-replacement
+    title: 페이지 교체
+    level: 3
+    prereqs: [os.virtual-memory]
+    description: FIFO·최적·LRU·클록 알고리즘 비교, Belady의 모순, 스래싱과 워킹 셋
+
+  # 네트워크
+  - id: net.layers
+    title: OSI 7계층과 TCP/IP 4계층
+    level: 1
+    prereqs: []
+    description: 계층을 나누는 이유, 각 계층의 역할과 대표 프로토콜, 캡슐화와 역캡슐화
+  - id: net.ip
+    title: IP 주소와 라우팅
+    level: 1
+    prereqs: [net.layers]
+    description: IPv4 주소와 서브넷 마스크(CIDR), 사설 IP와 NAT, 라우팅 테이블, ARP의 역할
+  - id: net.tcp-udp
+    title: TCP와 UDP
+    level: 1
+    prereqs: [net.layers]
+    description: 포트와 소켓, 연결 지향과 비연결, 신뢰성과 순서 보장의 차이, 각각을 쓰는 사례
+  - id: net.tcp-handshake
+    title: TCP 연결 수립과 종료
+    level: 2
+    prereqs: [net.tcp-udp]
+    description: 3-way handshake와 4-way handshake의 순서, 시퀀스 번호, TIME_WAIT가 필요한 이유
+  - id: net.tcp-control
+    title: 흐름 제어와 혼잡 제어
+    level: 3
+    prereqs: [net.tcp-handshake]
+    description: 슬라이딩 윈도우, 흐름 제어와 혼잡 제어의 목적 차이, 느린 시작·혼잡 회피·빠른 재전송
+  - id: net.dns
+    title: DNS
+    level: 2
+    prereqs: [net.ip, net.tcp-udp]
+    description: 도메인 계층 구조, 재귀 질의와 반복 질의, 주요 레코드(A, AAAA, CNAME, MX), 캐시와 TTL
+  - id: net.http
+    title: HTTP와 버전별 차이
+    level: 1
+    prereqs: [net.tcp-udp]
+    description: 메서드와 상태 코드, 무상태성, 멱등성, HTTP/1.1·HTTP/2·HTTP/3의 차이
+  - id: net.auth-state
+    title: 쿠키, 세션, 토큰
+    level: 2
+    prereqs: [net.http]
+    description: 무상태인 HTTP에서 로그인을 유지하는 방법, 세션과 JWT의 장단점, 쿠키 보안 속성과 XSS·CSRF
+  - id: net.tls
+    title: HTTPS와 TLS
+    level: 2
+    prereqs: [net.http]
+    description: 대칭키와 비대칭키를 함께 쓰는 이유, TLS 1.3 핸드셰이크의 흐름, 인증서와 CA의 역할
+  - id: net.url-flow
+    title: 브라우저에 URL을 입력하면 일어나는 일
+    level: 3
+    prereqs: [net.dns, net.tls]
+    description: URL 해석부터 DNS 조회, TCP와 TLS 연결, HTTP 요청과 응답, 렌더링까지 전체 흐름 연결하기
+
+  # 데이터베이스
+  - id: db.relational-model
+    title: 관계형 모델과 키
+    level: 1
+    prereqs: []
+    description: 릴레이션·튜플·속성, 슈퍼키·후보키·기본키·외래키의 차이, 무결성 제약조건
+  - id: db.sql
+    title: SQL과 조인
+    level: 1
+    prereqs: [db.relational-model]
+    description: INNER·LEFT·RIGHT·FULL 조인의 결과 차이, GROUP BY와 HAVING, SELECT 문의 논리적 처리 순서
+  - id: db.normalization
+    title: 정규화
+    level: 2
+    prereqs: [db.relational-model]
+    description: 이상 현상과 함수 종속, 제1~제3정규형과 BCNF, 반정규화를 선택하는 경우
+  - id: db.index
+    title: 인덱스와 B+Tree
+    level: 2
+    prereqs: [db.sql, dsa.tree]
+    description: B+Tree를 쓰는 이유, 클러스터드와 논클러스터드 인덱스, 복합 인덱스의 컬럼 순서, 쓰기 비용
+  - id: db.transaction
+    title: 트랜잭션과 ACID
+    level: 2
+    prereqs: [db.sql]
+    description: 원자성·일관성·격리성·지속성의 의미와 예시, 커밋과 롤백, 트랜잭션 범위를 정하는 기준
+  - id: db.isolation
+    title: 격리 수준과 이상 현상
+    level: 2
+    prereqs: [db.transaction]
+    description: Dirty read·Non-repeatable read·Phantom read, 네 가지 격리 수준이 막는 현상과 성능의 관계
+  - id: db.concurrency
+    title: 동시성 제어(락, MVCC)
+    level: 3
+    prereqs: [db.isolation, os.sync]
+    description: 공유 락과 배타 락, 2단계 락킹, 낙관적 락과 비관적 락, MVCC가 읽기와 쓰기 충돌을 줄이는 방법
+  - id: db.recovery
+    title: 회복과 로그(WAL)
+    level: 3
+    prereqs: [db.transaction]
+    description: 로그를 먼저 쓰는 이유(WAL), REDO와 UNDO, 체크포인트, 장애가 났을 때의 복구 순서
+  - id: db.nosql
+    title: RDB와 NoSQL 비교
+    level: 2
+    prereqs: [db.normalization, db.transaction]
+    description: 키-값·문서·컬럼·그래프 DB의 특징, 스키마와 확장 방식의 차이, CAP 정리, 선택 기준
+
+  # 자료구조/알고리즘
+  - id: dsa.complexity
+    title: 시간 복잡도와 공간 복잡도
+    level: 1
+    prereqs: []
+    description: 빅오 표기법, 최선·평균·최악의 구분, 반복문과 재귀의 복잡도 계산, 분할 상환 분석의 개념
+  - id: dsa.array-list
+    title: 배열과 연결 리스트
+    level: 1
+    prereqs: [dsa.complexity]
+    description: 접근·삽입·삭제 복잡도 비교, 메모리 배치와 지역성, 동적 배열의 확장 비용
+  - id: dsa.stack-queue
+    title: 스택과 큐
+    level: 1
+    prereqs: [dsa.array-list]
+    description: LIFO와 FIFO, 배열과 연결 리스트로 구현하기, 원형 큐와 덱, 대표 활용 사례
+  - id: dsa.hash
+    title: 해시 테이블
+    level: 2
+    prereqs: [dsa.array-list]
+    description: 해시 함수의 조건, 충돌 해결(체이닝, 개방 주소법), 적재율과 재해싱, 평균과 최악의 복잡도
+  - id: dsa.tree
+    title: 트리와 이진 탐색 트리
+    level: 2
+    prereqs: [dsa.array-list]
+    description: 트리 용어와 순회 방법, 이진 탐색 트리의 연산과 편향 문제, 균형 트리가 필요한 이유
+  - id: dsa.heap
+    title: 힙과 우선순위 큐
+    level: 2
+    prereqs: [dsa.tree]
+    description: 최대 힙과 최소 힙, 배열로 표현하기, 삽입과 삭제 과정, 힙 생성이 O(n)인 이유
+  - id: dsa.sorting
+    title: 정렬
+    level: 2
+    prereqs: [dsa.array-list]
+    description: 삽입·병합·퀵·힙 정렬의 복잡도와 안정성 비교, 퀵 정렬의 최악의 경우, 비교 정렬의 하한
+  - id: dsa.binary-search
+    title: 이분 탐색
+    level: 2
+    prereqs: [dsa.sorting]
+    description: 정렬된 데이터가 필요한 이유, 경계 처리(lower bound, upper bound), 답을 이분 탐색하는 방법
+  - id: dsa.graph
+    title: 그래프 탐색(BFS, DFS)
+    level: 2
+    prereqs: [dsa.stack-queue]
+    description: 인접 행렬과 인접 리스트, BFS와 DFS의 구현과 복잡도, 가중치 없는 최단 거리, 사이클 확인
+  - id: dsa.shortest-path
+    title: 최단 경로(다익스트라)
+    level: 3
+    prereqs: [dsa.graph, dsa.heap]
+    description: 다익스트라의 동작과 우선순위 큐를 쓸 때의 복잡도, 음수 간선에서 실패하는 이유, 벨만-포드와 비교
+  - id: dsa.dp
+    title: 동적 계획법
+    level: 3
+    prereqs: [dsa.array-list]
+    description: 최적 부분 구조와 중복되는 부분 문제, 메모이제이션과 타뷸레이션, 점화식 세우기, 분할 정복과의 차이
+
+  # 컴퓨터구조
+  - id: arch.data-representation
+    title: 데이터 표현
+    level: 1
+    prereqs: []
+    description: 2진수와 16진수, 2의 보수와 오버플로, IEEE 754 부동소수점과 오차, 엔디언
+  - id: arch.cpu-basics
+    title: CPU 구조와 명령어 사이클
+    level: 1
+    prereqs: [arch.data-representation]
+    description: 제어장치·ALU·레지스터의 역할, 인출·해독·실행 단계, 클럭과 CPI로 실행 시간 계산하기
+  - id: arch.isa
+    title: 명령어 집합과 주소 지정
+    level: 2
+    prereqs: [arch.cpu-basics]
+    description: 명령어의 구성, 주요 주소 지정 방식, RISC와 CISC 비교, 같은 코드가 다른 CPU에서 돌지 않는 이유
+  - id: arch.pipeline
+    title: 파이프라이닝과 해저드
+    level: 2
+    prereqs: [arch.cpu-basics]
+    description: 파이프라인으로 처리량이 늘어나는 원리, 구조·데이터·제어 해저드, 포워딩과 분기 예측
+  - id: arch.memory-hierarchy
+    title: 메모리 계층
+    level: 1
+    prereqs: [arch.cpu-basics]
+    description: 레지스터부터 디스크까지 속도·용량·비용의 관계, SRAM과 DRAM의 차이, 계층을 두는 이유
+  - id: arch.cache
+    title: 캐시와 지역성
+    level: 2
+    prereqs: [arch.memory-hierarchy]
+    description: 시간 지역성과 공간 지역성, 직접·연관·집합 연관 매핑, write-through와 write-back, 미스의 종류
+  - id: arch.interrupt
+    title: 인터럽트와 입출력(DMA)
+    level: 2
+    prereqs: [arch.cpu-basics]
+    description: 인터럽트 처리 과정, 하드웨어 인터럽트와 예외(트랩)의 차이, 폴링과 비교, DMA가 필요한 이유
+  - id: arch.multicore
+    title: 멀티코어와 캐시 일관성
+    level: 3
+    prereqs: [arch.cache, arch.pipeline]
+    description: 코어별 캐시에서 생기는 일관성 문제, MESI 프로토콜, 거짓 공유, 암달의 법칙

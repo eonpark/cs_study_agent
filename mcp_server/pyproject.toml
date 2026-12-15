@@ -1,0 +1,27 @@
+[project]
+name = "study-mcp"
+version = "0.1.0"
+description = "CS study records as an MCP server: next topics, lessons, quizzes and server-side grading"
+requires-python = ">=3.12"
+dependencies = [
+  # Hermes v1.0.3이 쓰는 버전과 맞춘다(docs/adr/0001).
+  "mcp==2.3.0",
+  "pydantic>=2.12",
+  "pyyaml>=6.0",
+]
+
+[project.scripts]
+study-mcp = "study_mcp.server:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/study_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -173,24 +173,35 @@ flowchart LR
 | `submit_quiz_answers` | `quiz_id`, `answers`(예: `"1B 2A 3C"` 또는 배열) | 채점 결과, 해설용 정답, 갱신된 정답률 | **서버가 채점한다.** LLM이 채점하지 않음 |
 
 - 다음 주제 점수 계산(단순하고 설명 가능하게):
-  - 선수 주제를 모두 학습한 주제만 후보가 된다.
-  - 점수 = 미학습 가중치 + 복습 지연 가중치 + 취약 가중치
-  - 복습 간격은 1, 3, 7, 14일로 늘리고, 오답이 나오면 처음 간격으로 되돌린다.
+  - 후보: ① 선수 주제를 모두 학습한 미학습 주제, ② 복습 예정일이 된 주제, ③ 취약 주제. "학습함"은 수업 기록이 1개 이상 있다는 뜻이다(퀴즈 통과까지 요구하면 진도가 막힌다).
+  - 점수 = 미학습 `50 − 5×level` + 복습 `60 + 3×min(지연일, 10)` + 취약(최근 3회 정답률 < 60%) `30`. 해당하는 항목만 더한다. 동점이면 `topics.yaml`에 적힌 순서로 정한다.
+  - 최근에 공부한 영역 감점: **새 주제에만** `3×(5 − d)`점을 뺀다. d는 그 영역을 마지막으로 공부한 뒤 지난 날수다(오늘 15, 어제 12, 2일 전 9, 3일 전 6, 4일 전 3, 5일 전부터 0).
+    - 이유: 감점이 없으면 동점일 때 파일 순서대로 한 영역만 이어서 나온다. 영역이 5개라 5일이면 한 바퀴 돌도록 정했다. 새 주제는 최고 45점이고 복습은 최저 60점이라, 새 주제만 깎으면 복습 우선 원칙은 그대로다.
+  - 상위 3개 중 같은 영역은 최대 2개로 제한한다.
+  - 복습 간격은 1, 3, 7, 14일이고 14일 다음은 14일을 유지한다. 만점이면 다음 간격으로, 60% 이상이면 같은 간격 유지, 60% 미만이면 1일로 되돌린다.
+    - 처음 안은 "오답이 나오면 처음 간격으로"였다(2026-12-15 변경). 퀴즈가 3문항이라 하나만 틀려도 1일로 돌아가면, 복습이 쌓여 새 주제를 배울 날이 줄어든다.
+  - 이미 배운 주제를 다시 공부하면(`save_daily_lesson`) 간격 단계는 그대로 두고 예정일만 `오늘 + 현재 간격`으로 미룬다. 단계는 퀴즈 첫 시도로만 바뀐다.
+    - 이유: 예정일을 그대로 두면, 퀴즈에 답하지 않은 주제가 계속 "복습 지연"으로 남아 매일 1순위로 나온다. 반대로 답 없이 단계를 올리면 확인하지 않은 학습이 복습 완료로 처리된다.
+  - 날짜는 KST로 계산하고 저장은 UTC로 한다.
+- 입력 검증(2026-12-15 확정)
+  - `get_next_topics`: `limit`은 1~5
+  - `save_daily_lesson`: 없는 `topic_id`는 오류, 퀴즈 1~5문항(기본 3), 보기 4개, `answer_index` 0~3, 출처는 http(s) URL만. 문항에 선택 필드 `explanation`을 둔다.
+  - `submit_quiz_answers`: `"1B 2A 3C"`, `"B A C"`, 배열을 받는다. 빠진 문항은 오답이고, 해석할 수 없으면 채점하지 않고 오류를 돌려준다. 복습 일정과 정답률에는 **첫 시도만** 반영한다(정답을 본 뒤 다시 제출해 점수를 올리는 것을 막는다).
 - 3단계 실험 변형: 도구 수를 3개로 줄이기(`get_learning_status`를 `get_next_topics`에 합침), `--script`로 후보를 미리 주입하기
 
-### 2.2 SQLite 스키마 (초안)
+### 2.2 SQLite 스키마
 
 ```
-topics(id TEXT PK, title, area, level, description)
-prerequisites(topic_id, prereq_id)        -- DAG, 로드 시 사이클 검사
-lessons(id PK, topic_id, studied_at, summary, sources_json)
-quizzes(id PK, lesson_id, items_json)     -- 정답 포함
-quiz_attempts(id PK, quiz_id, answered_at, correct, total, answers_json)
-reviews(topic_id PK, last_reviewed_at, interval_days, due_at)
-tool_calls(id PK, ts, client, tool, args_json, ok, error, latency_ms)   -- 감사 로그(측정용)
+topics(id TEXT PK, title, area, level, description, ord, active)   -- YAML에서 빠지면 active=0
+prerequisites(topic_id, prereq_id, PK(topic_id, prereq_id))        -- DAG, 로드 시 사이클 검사
+lessons(id PK, topic_id, studied_at, summary, sources_json, created_at)
+quizzes(id PK, lesson_id, items_json, created_at)                  -- 정답 포함
+quiz_attempts(id PK, quiz_id, answered_at, correct, total, answers_json, is_first, created_at)
+reviews(topic_id PK, last_reviewed_at, interval_days, due_at, step, last_score)
+tool_calls(id PK, ts, client, tool, args_json, ok, error, latency_ms)   -- 감사 로그(측정용), args_json은 2KB까지
 ```
 
-커리큘럼 원본은 `curriculum/topics.yaml`로 Git에서 관리한다. 서버가 시작할 때 DB에 반영(upsert)한다.
+스키마 버전은 `PRAGMA user_version`으로 관리하고, WAL 모드와 외래키를 켠다. 커리큘럼 원본은 `curriculum/topics.yaml`로 Git에서 관리한다. 서버가 시작할 때 DB에 반영(upsert)한다.
 
 ### 2.3 에이전트 동작 흐름 (개선안)
 
@@ -251,6 +262,7 @@ cs_study_agent/
 │   ├── Dockerfile
 │   ├── src/study_mcp/
 │   │   ├── server.py               # 도구 정의, stdio/HTTP 진입점
+│   │   ├── service.py              # 도구 4개의 실제 동작(MCP와 무관, DB 읽기/쓰기)
 │   │   ├── db.py                   # 스키마, 마이그레이션
 │   │   ├── curriculum.py           # YAML 로드, DAG 검증
 │   │   ├── scheduler.py            # 다음 주제 점수, 복습 주기
@@ -299,8 +311,8 @@ cs_study_agent/
   - (8B, 4B) × (KV f16, q8_0)
   - #140179(q8_0에서 멈춤)가 재현되는지 확인한다.
 - [x] Hermes 설치, `hermes profile create cs-study`, 커스텀 엔드포인트 연결, `hermes prompt-size` 기준값 기록
-- [ ] Docker Desktop 메모리를 4GB로 제한하고 SearXNG를 띄운 뒤 JSON API 확인
-  - SearXNG와 JSON API는 완료(결과 문서 §8). **4GB 제한은 아직 적용 전**(2026-12-15 확인 시 15.6 GiB). 사용자가 직접 변경한다.
+- [x] Docker Desktop 메모리를 4GB로 제한하고 SearXNG를 띄운 뒤 JSON API 확인
+  - SearXNG와 JSON API(결과 문서 §8). 4GB 제한은 `v0.0` 태그 뒤에 적용했다: `MemTotal` 4.08 GiB(설정 4352 MiB, 결과 문서 §8.2)
 - [x] Discord 봇 생성, `DISCORD_ALLOWED_USERS` 설정, 홈 채널 지정(결과 문서 §9)
 - [x] 저장소 뼈대 만들기: `.gitignore`, `.env.example`, README 골격, CI 골격
 
@@ -317,26 +329,33 @@ cs_study_agent/
 | CLI `web_search` 1회 성공 | 충족. `qwen3-4b-cs`, SearXNG 경유, 도구 0.94초 | 같은 문서 §8.4, `bench/results/mac/searxng/hermes_web_search_evidence.txt` |
 | Discord 테스트 메시지 수신 | 충족. 홈 채널 `#일반`에 `hermes send`로 1건, 멘션 질문 답장 수신 | 같은 문서 §9 |
 
-- 남은 일: Docker Desktop 4GB 제한 적용(위 작업 목록). 완료 기준에는 들어 있지 않아 `v0.0`은 막지 않는다.
+- `v0.0` 태그 시점에 남았던 Docker Desktop 4GB 제한은 이후 적용했다(위 작업 목록).
 
 ### 1단계: 학습 기록 MCP 서버 최소 기능 (4~5일) → `v0.1`
 **목표**: 도구 4개를 갖춘 `study-mcp`가 stdio와 Streamable HTTP로 동작하고, Hermes에서 호출된다.
 
 작업:
-- [ ] `curriculum/topics.yaml` 작성
-  - 운영체제, 네트워크, DB, 자료구조/알고리즘, 컴퓨터구조 5개 영역에서 각 8~12개 주제
+- [x] `curriculum/topics.yaml` 작성
+  - 운영체제, 네트워크, DB, 자료구조/알고리즘, 컴퓨터구조 5개 영역에서 각 8~11개, 모두 49개 주제
   - 예: 프로세스 → 스레드 → 동기화 → 데드락
-- [ ] DB 스키마, YAML 로드, DAG 사이클 검사
-- [ ] `scheduler.py`(점수, 복습 주기), `grading.py`
-- [ ] 도구 4개 구현과 `tool_calls` 감사 로그
-- [ ] pytest: 스케줄러 경계 조건, 채점, DAG 검증, MCP 클라이언트로 `list_tools`와 `call_tool` 통합 테스트
-- [ ] Dockerfile, `compose.yaml`에 서비스 추가(헬스체크, 볼륨)
-- [ ] Hermes `mcp_servers.study`에 `url: http://localhost:8765/mcp`, `tools.include`, `resources: false`, `prompts: false` 설정
-- [ ] ADR 0001(MCP 전송 방식), 0002(주제 결정을 서버에서)
+- [x] DB 스키마, YAML 로드, DAG 사이클 검사
+- [x] `scheduler.py`(점수, 복습 주기), `grading.py`
+- [x] 도구 4개 구현과 `tool_calls` 감사 로그
+- [x] pytest: 스케줄러 경계 조건, 채점, DAG 검증, MCP 클라이언트로 `list_tools`와 `call_tool` 통합 테스트
+- [x] Dockerfile, `compose.yaml`에 서비스 추가(헬스체크, 볼륨)
+- [x] Hermes `mcp_servers.study`에 `url: http://127.0.0.1:8765/mcp`, `tools.include`, `resources: false`, `prompts: false` 설정
+- [x] ADR 0001(MCP 전송 방식), 0002(주제 결정을 서버에서)
 
 **완료 기준**
 - CI가 통과한다.
 - Hermes CLI에서 "다음 공부할 주제 알려줘"로 `mcp__study__get_next_topics`가 호출되고, 감사 로그에 남는다.
+
+**완료 기준 점검 (2026-12-15)**
+
+| 기준 | 결과 | 근거 |
+|---|---|---|
+| CI 통과 | 로컬 충족(`scripts/ci_local.sh`로 lint, test, docker 세 job). GitHub Actions는 PR에서 확인 | `docs/ci-local.md` |
+| Hermes CLI에서 `get_next_topics` 호출과 감사 로그 | 충족. `qwen3-4b-cs`로 3/3 성공 | `docs/results/01-study-mcp.md` §2 |
 
 ### 2단계: 에이전트 흐름 연결과 매일 전송 (4~5일) → `v0.2`
 **목표**: 매일 08:00 KST에 Discord 스레드로 수업과 퀴즈가 오고, 답장하면 채점되어 기록된다.
@@ -347,6 +366,13 @@ cs_study_agent/
   - `--skill cs-daily-lesson --deliver discord`
   - `enabled_toolsets`는 `web`과 study MCP만
   - `attach_to_session: true`, 타임존 `Asia/Seoul`
+- [ ] Discord 툴셋을 `[web, no_mcp]`에서 **필요한 study 도구만 허용**하는 방식으로 변경(R15)
+  - 이유: 스레드의 퀴즈 답장을 채점하려면 Discord 세션에서 `submit_quiz_answers`를 부를 수 있어야 한다. 수업을 저장하는 `save_daily_lesson`은 cron이 부르므로 Discord에는 필요 없다.
+  - `tools.include`로 도구 단위 제한은 된다. 하지만 이 설정은 `mcp_servers.<서버>`에 있어 모든 플랫폼에 똑같이 적용된다. 플랫폼 목록(`platform_toolsets`)은 서버 단위로만 고른다(Hermes v1.0.3 코드와 문서로 확인).
+  - 후보 방법: 같은 URL을 다른 이름으로 한 번 더 등록한다. 예: `study`(도구 4개, CLI와 cron용), `study-chat`(`include: [submit_quiz_answers]`, Discord용)을 두고 `discord: [web, mcp-study-chat]`으로 한다.
+    - Hermes 판정 함수로는 이때 Discord에 `study-chat`과 `web`만 켜진다(임시 프로필, 2026-12-15).
+    - 실제로 연결했을 때 Discord 세션에 `submit_quiz_answers` 하나만 보이는지는 **(확인 필요)**
+  - `hermes tools disable --platform discord study:<도구>`로는 제한할 수 없다. `--platform`과 관계없이 서버 공통의 `tools.exclude`에 적히고, `include`가 있으면 `exclude`는 무시된다.
 - [ ] `hermes cron run <id>`로 수동 실행해서 검증하고, 스레드 답장에서 `submit_quiz_answers` 호출 확인
 - [ ] cron 작업의 `enabled_toolsets`에서 `clarify` 제외
   - 이유: `clarify`는 사람에게 되묻고 답을 기다리는 도구다. 대화형(Discord 멘션)에서는 정상 동작이지만, cron 실행에는 답할 사람이 없다. 0단계 Discord 테스트에서 모호한 질문("답좀")에 모델이 `clarify`를 호출했고, 90초 기다린 뒤(`agent.clarify_timeout` 기본값) 시간 초과로 넘어갔다(`docs/results/00-mac-memory-spike.md` §9.4).
@@ -363,6 +389,9 @@ cs_study_agent/
     - 기본 프로필의 모델 설정도 gateway가 읽는다(0단계 측정 때 기본 프로필 모델은 외부 API 모델이었다). 기본 프로필에는 메신저 토큰과 cron 작업을 두지 않거나, 모델을 로컬로 바꾼다.
     - 같은 봇 토큰을 두 프로필에 넣으면 뒤쪽 어댑터가 `duplicate_credential`로 멈춘다.
     - 프로필별 gateway(`gateway.standalone: true`, `--force`)는 문서상 임시 호환 경로라 쓰지 않는다.
+  - **CLI가 자동으로 띄우는 gateway와 충돌하는지 확인한다.** gateway가 없을 때 `cs-study chat`을 실행하면 Hermes가 기본 프로필의 세션용 gateway(`gateway run --idle-exit --sessions-only`)를 launchd 작업으로 띄운다. 메신저와 cron은 꺼져 있고 600초 동안 쓰지 않으면 끝난다(`docs/results/01-study-mcp.md` §5).
+    - 상시 gateway가 먼저 떠 있을 때: `cs-study chat`이 새로 띄우지 않고 거기에 붙는지
+    - 세션용 gateway가 먼저 떠 있을 때: 상시 gateway가 이를 교체하고 Discord와 cron을 켜는지. 코드에는 처리 중인 작업이 있으면 교체하지 않는다고 되어 있다(`hermes_cli/gateway_runtime.py` `_upgrade_sessions_only`). 이때 08:00 cron이 빠질 수 있는지 본다.
   - 근거: Hermes `user-guide/multi-profile-gateways.md` "No new per-agent gateways", "Which agents are served", `docs/results/00-mac-memory-spike.md` §9
 - [ ] 7일 연속 운영하면서 성공, 실패, 소요 시간을 `docs/results/02-daily-run-log.md`에 기록
 
@@ -520,6 +549,18 @@ GPU 세션 런북(`bench/gpu/runbook.md`):
     - `docs/results/00-mac-memory-spike.md` §7.6
     - `docs/troubleshooting.md` 3번
   - 기존 이슈를 먼저 검색한 뒤, 이슈 댓글 또는 새 이슈로 제출한다.
+- [ ] 후보 5: **`hermes tools`로 저장하면 `platform_toolsets`의 `no_mcp`가 지워져 MCP 서버가 다시 켜짐**
+  - 관찰(Hermes v1.0.3 `0d1146454c`): `_save_platform_tools`(`hermes_cli/tools_config.py`)가 저장할 때 `no_mcp`를 뺀다. 코드 주석에 따르면 선택 화면에서 MCP를 다시 켤 방법이 없어서 **일부러** 지운다.
+  - 문제: 선택 화면만이 아니라 `hermes tools enable/disable` 명령도 같은 함수를 쓴다. 그래서 도구를 **끄는** 명령이 등록된 MCP 서버를 모두 켠다. 출력에는 `✓ Disabled: tts`만 나오고 경고가 없다.
+  - 재현 절차(임시 `HERMES_HOME`에서 재현함, 2026-12-15)
+    1. `config.yaml`에 `platform_toolsets.discord: [web, no_mcp]`와 `mcp_servers.study`를 넣는다. 이때 Discord에 켜지는 툴셋은 `web`이다.
+    2. `hermes tools disable --platform discord tts`
+    3. `config.yaml`이 `discord: [web]`으로 바뀌고, 켜지는 툴셋은 `study, web`이 된다.
+  - 선택 화면(`hermes tools`)에서 저장하는 경우는 코드로만 확인했다.
+  - 제안할 방향: `enable/disable` 명령은 `no_mcp`를 보존하고, 선택 화면은 지우기 전에 알린다. 의도된 동작이 섞여 있으므로 이슈로 먼저 묻는다.
+- [ ] 후보 6: **`hermes tools disable --platform <플랫폼> <서버>:<도구>`가 플랫폼을 무시하고, `include`가 있으면 효과가 없음**
+  - 관찰: `--platform discord study:save_daily_lesson`을 실행하면 `✓ Disabled`가 나오지만, 서버 공통의 `mcp_servers.study.tools.exclude`에만 적힌다. `tools.include`가 있으면 `exclude`는 무시되므로(`tools/mcp/models.py` `ToolFilterPolicy.from_raw`) 도구는 계속 켜져 있다.
+  - 설정 파일의 변화는 재현했고, 도구가 계속 켜져 있다는 것은 코드로만 확인했다. 실제 세션으로 **(확인 필요)**
 - [ ] `study-mcp`를 별도 패키지로 정리하고 README, 사용 예시(Hermes와 다른 MCP 클라이언트) 작성
 
 **완료 기준**
@@ -949,7 +990,7 @@ nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,
 | R7 | 비밀값 유출(봇 토큰 등) | 보안 사고 | `.env`만 쓰고 `.gitignore`에 넣는다. `.env.example`에는 키 이름만 둔다(CI가 값이 든 키를 찾으면 실패). 봇 토큰 등 Hermes 비밀값은 저장소가 아니라 프로필 `.env`(`~/.hermes/profiles/cs-study/.env`)에 둔다. 커밋 전 비밀값 스캔(gitleaks pre-commit 등)도 검토한다 |
 | R8 | Hermes 업데이트로 설정 키나 동작이 바뀜 | 재현성 저하 | 기준 커밋과 버전을 `run_meta.json`과 README에 고정한다. 업데이트 전후로 스모크 테스트를 돌린다 |
 | R9 | 범위가 커짐 | 일정 지연 | 도구 4개, 주제 60개 이하, Open WebUI 연동은 선택 사항. 각 단계의 완료 기준을 넘는 작업은 이슈로만 남긴다 |
-| R15 | **플랫폼별 툴셋 노출**: Hermes 툴셋은 플랫폼마다 따로 설정된다. CLI에서 줄인 설정은 Discord에 적용되지 않아, Discord에는 기본 툴셋 18개(`terminal`, `computer_use`, `code_execution` 등)가 켜져 있었다(0단계에서 발견) | 채팅으로 터미널·화면 제어 도구 실행(허용된 사용자의 계정 탈취나 프롬프트 주입 시), 입력이 약 15K 토큰으로 커져 응답 지연 | Discord는 `web`만 켠다(`platform_toolsets.discord: [web]`, 1단계에서 study MCP만 추가). 새 플랫폼이나 cron을 붙일 때마다 `tools list --platform <이름>`과 `prompt-size --platform <이름>`으로 확인한다. Hermes 업데이트 후에도 다시 확인한다(R8). `docs/troubleshooting.md` 6번 |
+| R15 | **플랫폼별 툴셋 노출**: Hermes 툴셋은 플랫폼마다 따로 설정된다. CLI에서 줄인 설정은 Discord에 적용되지 않아, Discord에는 기본 툴셋 18개(`terminal`, `computer_use`, `code_execution` 등)가 켜져 있었다(0단계에서 발견) | 채팅으로 터미널·화면 제어 도구 실행(허용된 사용자의 계정 탈취나 프롬프트 주입 시), 입력이 약 15K 토큰으로 커져 응답 지연 | Discord는 `web`만 켠다. **MCP 서버 이름이 없는 목록에는 등록된 MCP 서버가 모두 붙으므로 `platform_toolsets.discord: [web, no_mcp]`로 막는다**(1단계에서 확인). 2단계에서 study를 열 때 `[web, mcp-study]`로 바꾼다. 새 플랫폼이나 cron을 붙일 때마다 `tools list --platform <이름>`과 `prompt-size --platform <이름>`으로 확인한다. Hermes 업데이트 후에도 다시 확인한다(R8). `docs/troubleshooting.md` 6번 |
 | R16 | **CI가 조용히 안 도는 상태**: 워크플로 파일이 문법상 무효면 job이 하나도 실행되지 않는다. 필수 검사가 없으면 PR 화면에 실패로 드러나지 않는다(0단계에서 발견) | 검사가 있다고 믿고 잘못된 변경을 병합 | `main` 브랜치 보호에 lint/test/docker 세 job을 필수 검사로 건다(적용함). push 전 `actionlint`와 `scripts/ci_local.sh`로 확인한다(`docs/ci-local.md`). `docs/troubleshooting.md` 7번 |
 
 ---
@@ -989,7 +1030,8 @@ nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,
 - `main`은 항상 동작하는 상태로 유지한다. 브랜치 보호를 켜서 직접 push를 막고 CI 통과를 필수로 한다.
 - 작업 브랜치 이름은 `feat/…`, `fix/…`, `docs/…`, `bench/…`, `infra/…`, `refactor/…`로 한다. Hermes CONTRIBUTING 규칙에 `bench/`, `infra/`를 더했다.
 - 혼자 작업해도 **PR로 병합**한다(squash merge). PR 본문에는 무엇을, 왜, 어떻게 테스트했는지 쓴다. 이렇게 하면 PR 이력이 그대로 작업 로그가 된다.
-- 단계가 끝날 때마다 태그(`v0.1`…`v1.0`)와 GitHub Release 노트를 남긴다.
+- 단계가 끝날 때마다 annotated 태그(`v0.0`…`v1.0`)를 단다. 태그 메시지에 그 단계의 요약을 적는다.
+- GitHub Release는 `v0.1`부터 만든다. `v0.0`은 태그만 있다(2026-12-15, 환경 구성 단계라 배포할 결과물이 없음).
 
 ### 커밋 메시지 규칙 (Conventional Commits)
 ```

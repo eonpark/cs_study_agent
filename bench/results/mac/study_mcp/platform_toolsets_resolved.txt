@@ -1,0 +1,4 @@
+# Hermes v1.0.3 tools.toolsets._get_platform_tools(load_config(), platform), profile cs-study
+cli      [web, mcp-study]  -> study, web
+discord  [web, no_mcp]     -> web
+discord  [web] (이전 설정)   -> study, web
