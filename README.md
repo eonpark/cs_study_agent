@@ -2,7 +2,7 @@
 
 Hermes Agent 위에서 로컬 LLM으로 도는 CS 공부 도우미. 학습 상태를 보고 다음 주제를 고르고, 자료를 모아 요약하고, 매일 퀴즈를 보내고, 답을 채점해 기록한다.
 
-> 작성 중이다. 설계는 [PLAN.md](PLAN.md)에 있다. 현재 0단계(로컬 환경 세팅)를 진행 중이다.
+> 작성 중이다. 설계는 [PLAN.md](PLAN.md)에 있다. 1단계(학습 기록 MCP 서버)까지 끝났고, 다음은 2단계(매일 전송)다.
 
 ## 목차
 
@@ -34,6 +34,7 @@ Hermes Agent 위에서 로컬 LLM으로 도는 CS 공부 도우미. 학습 상�
 |---|---|---|
 | 맥 16GB에서 64K 컨텍스트 (모델 × KV 타입) | `qwen3:4b` + KV q8_0만 기준 통과 | [00-mac-memory-spike](docs/results/00-mac-memory-spike.md) |
 | Hermes 운영 설정 (tool_search, 툴셋, reasoning, 출력 상한) | 같은 문서 §7 | [00-mac-memory-spike §7](docs/results/00-mac-memory-spike.md) |
+| Hermes CLI + 4B 모델의 `get_next_topics` 호출 | 3/3 성공, `study-mcp` 메모리 약 60 MiB | [01-study-mcp](docs/results/01-study-mcp.md) |
 
 (이후 단계 결과를 추가한다.)
 
@@ -47,7 +48,8 @@ Hermes Agent 위에서 로컬 LLM으로 도는 CS 공부 도우미. 학습 상�
 
 - 준비물: macOS, Ollama, Docker Desktop, Hermes Agent, Discord 봇
 - 운영 모델 만들기: `ollama create qwen3-4b-cs -f ollama/Modelfile.qwen3-4b-cs`
-- SearXNG 띄우기: `cp .env.example .env`, `.env`에 `SEARXNG_SECRET` 입력(예: `openssl rand -hex 32`), `docker compose up -d`
+- SearXNG와 study-mcp 띄우기: `cp .env.example .env`, `.env`에 `SEARXNG_SECRET` 입력(예: `openssl rand -hex 32`), `docker compose up -d --build`
+- Hermes에 study-mcp 연결: [hermes/config.example.yaml](hermes/config.example.yaml)의 `platform_toolsets`와 `mcp_servers`를 프로필 설정에 합친다. 확인은 `cs-study mcp test study`, 그다음 `cs-study chat`에서 "다음 공부할 주제 알려줘"
 - Hermes 프로필 웹 검색: `web.search_backend: searxng`, `web.keyless_fallback: false`, 프로필 `.env`에 `SEARXNG_URL=http://127.0.0.1:8888`
 - push 전 CI 확인: `actionlint`, `scripts/ci_local.sh`(커밋된 내용만 깨끗한 클론에서 실행). 자세한 내용은 `docs/ci-local.md`
 - Discord 연결
@@ -62,11 +64,22 @@ Hermes Agent 위에서 로컬 LLM으로 도는 CS 공부 도우미. 학습 상�
 
 ## 6. MCP 서버 (study-mcp)
 
-(작성 예정)
+학습 기록을 SQLite에 저장하고, 다음 주제 추천과 퀴즈 채점을 모델 대신 서버 코드로 처리한다.
+
+| 도구 | 하는 일 |
+|---|---|
+| `get_next_topics` | 선수 관계, 복습 주기, 정답률, 최근 공부한 영역으로 점수를 매겨 후보를 준다 |
+| `get_learning_status` | 영역별 진도, 취약 주제, 복습 일정 |
+| `save_daily_lesson` | 요약, 출처, 퀴즈를 저장하고 `quiz_id`를 준다 |
+| `submit_quiz_answers` | `"1B 2A 3C"` 같은 답을 채점하고 다음 복습일을 정한다 |
+
+- 주소: `http://127.0.0.1:8765/mcp`(Streamable HTTP), 상태 확인: `/healthz`
+- 개발: `cd mcp_server && uv run pytest`, stdio 실행은 저장소 루트에서 `uv run --project mcp_server study-mcp`
+- 모든 호출은 `tool_calls` 테이블에 남는다. 점수와 복습 규칙은 [PLAN.md](PLAN.md) §2.1
 
 ## 7. 커리큘럼 데이터
 
-(작성 예정)
+[curriculum/topics.yaml](curriculum/topics.yaml)에 5개 영역 49개 주제와 선수 관계가 있다. 고친 뒤 `docker compose restart study-mcp`로 반영한다. 선수 관계에 사이클이 있으면 서버가 시작하지 않는다.
 
 ## 8. 벤치마크 재현
 
@@ -74,7 +87,8 @@ Hermes Agent 위에서 로컬 LLM으로 도는 CS 공부 도우미. 학습 상�
 
 ## 9. 설계 결정 (ADR)
 
-(작성 예정: `docs/adr/`)
+- [0001: MCP 전송 방식](docs/adr/0001-mcp-transport.md)
+- [0002: 주제 결정과 채점은 서버 코드가 한다](docs/adr/0002-server-decides-topics-and-grades.md)
 
 ## 10. 트러블슈팅 기록
 

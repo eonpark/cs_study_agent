@@ -333,20 +333,27 @@ cs_study_agent/
 **목표**: 도구 4개를 갖춘 `study-mcp`가 stdio와 Streamable HTTP로 동작하고, Hermes에서 호출된다.
 
 작업:
-- [ ] `curriculum/topics.yaml` 작성
+- [x] `curriculum/topics.yaml` 작성
   - 운영체제, 네트워크, DB, 자료구조/알고리즘, 컴퓨터구조 5개 영역에서 각 8~11개, 모두 49개 주제
   - 예: 프로세스 → 스레드 → 동기화 → 데드락
-- [ ] DB 스키마, YAML 로드, DAG 사이클 검사
-- [ ] `scheduler.py`(점수, 복습 주기), `grading.py`
-- [ ] 도구 4개 구현과 `tool_calls` 감사 로그
-- [ ] pytest: 스케줄러 경계 조건, 채점, DAG 검증, MCP 클라이언트로 `list_tools`와 `call_tool` 통합 테스트
-- [ ] Dockerfile, `compose.yaml`에 서비스 추가(헬스체크, 볼륨)
-- [ ] Hermes `mcp_servers.study`에 `url: http://localhost:8765/mcp`, `tools.include`, `resources: false`, `prompts: false` 설정
-- [ ] ADR 0001(MCP 전송 방식), 0002(주제 결정을 서버에서)
+- [x] DB 스키마, YAML 로드, DAG 사이클 검사
+- [x] `scheduler.py`(점수, 복습 주기), `grading.py`
+- [x] 도구 4개 구현과 `tool_calls` 감사 로그
+- [x] pytest: 스케줄러 경계 조건, 채점, DAG 검증, MCP 클라이언트로 `list_tools`와 `call_tool` 통합 테스트
+- [x] Dockerfile, `compose.yaml`에 서비스 추가(헬스체크, 볼륨)
+- [x] Hermes `mcp_servers.study`에 `url: http://127.0.0.1:8765/mcp`, `tools.include`, `resources: false`, `prompts: false` 설정
+- [x] ADR 0001(MCP 전송 방식), 0002(주제 결정을 서버에서)
 
 **완료 기준**
 - CI가 통과한다.
 - Hermes CLI에서 "다음 공부할 주제 알려줘"로 `mcp__study__get_next_topics`가 호출되고, 감사 로그에 남는다.
+
+**완료 기준 점검 (2026-12-15)**
+
+| 기준 | 결과 | 근거 |
+|---|---|---|
+| CI 통과 | 로컬 충족(`scripts/ci_local.sh`로 lint, test, docker 세 job). GitHub Actions는 PR에서 확인 | `docs/ci-local.md` |
+| Hermes CLI에서 `get_next_topics` 호출과 감사 로그 | 충족. `qwen3-4b-cs`로 3/3 성공 | `docs/results/01-study-mcp.md` §2 |
 
 ### 2단계: 에이전트 흐름 연결과 매일 전송 (4~5일) → `v0.2`
 **목표**: 매일 08:00 KST에 Discord 스레드로 수업과 퀴즈가 오고, 답장하면 채점되어 기록된다.
@@ -357,6 +364,7 @@ cs_study_agent/
   - `--skill cs-daily-lesson --deliver discord`
   - `enabled_toolsets`는 `web`과 study MCP만
   - `attach_to_session: true`, 타임존 `Asia/Seoul`
+- [ ] Discord 툴셋을 `[web, no_mcp]`에서 `[web, mcp-study]`로 변경(스레드 답장 채점에 필요, R15)
 - [ ] `hermes cron run <id>`로 수동 실행해서 검증하고, 스레드 답장에서 `submit_quiz_answers` 호출 확인
 - [ ] cron 작업의 `enabled_toolsets`에서 `clarify` 제외
   - 이유: `clarify`는 사람에게 되묻고 답을 기다리는 도구다. 대화형(Discord 멘션)에서는 정상 동작이지만, cron 실행에는 답할 사람이 없다. 0단계 Discord 테스트에서 모호한 질문("답좀")에 모델이 `clarify`를 호출했고, 90초 기다린 뒤(`agent.clarify_timeout` 기본값) 시간 초과로 넘어갔다(`docs/results/00-mac-memory-spike.md` §9.4).
@@ -959,7 +967,7 @@ nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,
 | R7 | 비밀값 유출(봇 토큰 등) | 보안 사고 | `.env`만 쓰고 `.gitignore`에 넣는다. `.env.example`에는 키 이름만 둔다(CI가 값이 든 키를 찾으면 실패). 봇 토큰 등 Hermes 비밀값은 저장소가 아니라 프로필 `.env`(`~/.hermes/profiles/cs-study/.env`)에 둔다. 커밋 전 비밀값 스캔(gitleaks pre-commit 등)도 검토한다 |
 | R8 | Hermes 업데이트로 설정 키나 동작이 바뀜 | 재현성 저하 | 기준 커밋과 버전을 `run_meta.json`과 README에 고정한다. 업데이트 전후로 스모크 테스트를 돌린다 |
 | R9 | 범위가 커짐 | 일정 지연 | 도구 4개, 주제 60개 이하, Open WebUI 연동은 선택 사항. 각 단계의 완료 기준을 넘는 작업은 이슈로만 남긴다 |
-| R15 | **플랫폼별 툴셋 노출**: Hermes 툴셋은 플랫폼마다 따로 설정된다. CLI에서 줄인 설정은 Discord에 적용되지 않아, Discord에는 기본 툴셋 18개(`terminal`, `computer_use`, `code_execution` 등)가 켜져 있었다(0단계에서 발견) | 채팅으로 터미널·화면 제어 도구 실행(허용된 사용자의 계정 탈취나 프롬프트 주입 시), 입력이 약 15K 토큰으로 커져 응답 지연 | Discord는 `web`만 켠다(`platform_toolsets.discord: [web]`, 1단계에서 study MCP만 추가). 새 플랫폼이나 cron을 붙일 때마다 `tools list --platform <이름>`과 `prompt-size --platform <이름>`으로 확인한다. Hermes 업데이트 후에도 다시 확인한다(R8). `docs/troubleshooting.md` 6번 |
+| R15 | **플랫폼별 툴셋 노출**: Hermes 툴셋은 플랫폼마다 따로 설정된다. CLI에서 줄인 설정은 Discord에 적용되지 않아, Discord에는 기본 툴셋 18개(`terminal`, `computer_use`, `code_execution` 등)가 켜져 있었다(0단계에서 발견) | 채팅으로 터미널·화면 제어 도구 실행(허용된 사용자의 계정 탈취나 프롬프트 주입 시), 입력이 약 15K 토큰으로 커져 응답 지연 | Discord는 `web`만 켠다. **MCP 서버 이름이 없는 목록에는 등록된 MCP 서버가 모두 붙으므로 `platform_toolsets.discord: [web, no_mcp]`로 막는다**(1단계에서 확인). 2단계에서 study를 열 때 `[web, mcp-study]`로 바꾼다. 새 플랫폼이나 cron을 붙일 때마다 `tools list --platform <이름>`과 `prompt-size --platform <이름>`으로 확인한다. Hermes 업데이트 후에도 다시 확인한다(R8). `docs/troubleshooting.md` 6번 |
 | R16 | **CI가 조용히 안 도는 상태**: 워크플로 파일이 문법상 무효면 job이 하나도 실행되지 않는다. 필수 검사가 없으면 PR 화면에 실패로 드러나지 않는다(0단계에서 발견) | 검사가 있다고 믿고 잘못된 변경을 병합 | `main` 브랜치 보호에 lint/test/docker 세 job을 필수 검사로 건다(적용함). push 전 `actionlint`와 `scripts/ci_local.sh`로 확인한다(`docs/ci-local.md`). `docs/troubleshooting.md` 7번 |
 
 ---
