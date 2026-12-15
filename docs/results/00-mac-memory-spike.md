@@ -593,7 +593,7 @@ PLAN.md R1의 대안 순서:
 ### 9.6 Discord 툴셋 축소 (보안, 2026-12-15)
 
 - 문제: §7.5에서 줄인 툴셋은 `cli` 플랫폼에만 적용됐다. Discord에는 기본 툴셋 18개가 켜져 있어, 허용된 사용자라도 채팅으로 `terminal`, `computer_use`, `code_execution`, `browser`, `delegation`, `cronjob` 등을 부를 수 있었다(`docs/troubleshooting.md` 6번).
-- 대응: Discord에는 `web`만 남겼다. `file`도 뺐다. study MCP는 1단계에서 추가한다.
+- 대응: Discord에는 `web`만 남겼다. `file`도 뺐다. study MCP는 2단계에서 추가한다(1단계에서 `[web, no_mcp]`로 바꿈, `01-study-mcp.md` §4).
   - `cs-study tools disable --platform discord <web 외 17개>` → 프로필 `config.yaml`의 `platform_toolsets.discord: [web]`
   - 확인: `cs-study tools list --platform discord`에서 `web`만 enabled
 - 프롬프트 크기(`cs-study prompt-size --platform discord --json`, 바이트 기준)
