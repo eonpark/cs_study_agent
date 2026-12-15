@@ -137,3 +137,77 @@ cs-study config get web | grep -E "search_backend|keyless_fallback"
 - 추출이 필요하면 `web.extract_backend`를 따로 지정한다(결과 문서 §8.6, 결정 필요).
 - 근거: `docs/results/00-mac-memory-spike.md` §8.6, `bench/results/mac/searxng/fallback_off_evidence.txt`
 
+
+## 5. `hermes send --to discord`가 `404 Unknown Channel`로 실패한다
+
+**증상**
+- `cs-study send --to discord "..."`가 실패하고, `--json`으로 보면 다음 오류가 나온다.
+  ```
+  "error": "Discord API error (404): {\"message\": \"Unknown Channel\", \"code\": 10003}"
+  ```
+- gateway 자체는 `✓ discord connected`로 정상 연결된다.
+
+**원인**
+- `DISCORD_HOME_CHANNEL`에 채널 ID가 아니라 **서버(길드) ID**가 들어 있었다. 둘 다 같은 모양의 숫자라 형식만 봐서는 구분되지 않는다.
+
+**확인 방법** (값은 출력하지 않는다)
+- 봇 토큰으로 `GET /users/@me/guilds`와 `GET /guilds/{id}/channels`를 조회한다. `DISCORD_HOME_CHANNEL`이 길드 ID와 같은지, 채널 목록에 있는지 참/거짓만 본다.
+- `GET /channels/{DISCORD_HOME_CHANNEL}`이 200이고 `type: 0`(텍스트 채널)이면 맞는 값이다.
+
+**대응**
+- Discord 설정 → 고급 → 개발자 모드를 켠다. 채널 이름을 우클릭 → "채널 ID 복사"로 얻은 값을 프로필 `.env`의 `DISCORD_HOME_CHANNEL`에 넣는다. 서버 아이콘을 우클릭해서 복사한 값은 서버 ID라 안 된다.
+- `hermes send`는 실행할 때마다 `.env`를 읽는다. gateway가 cron 결과를 보낼 때도 새 값을 쓰도록 gateway는 다시 시작한다.
+- 근거: `docs/results/00-mac-memory-spike.md` §9.2
+
+
+## 6. [보안] CLI에서 줄인 도구 설정이 Discord에는 적용되지 않아 기본 도구 18개가 켜져 있었다
+
+**증상**
+- CLI에서는 툴셋을 `web`, `file`로 줄였는데(결과 문서 §7.5), Discord로 받은 질문의 입력이 약 15,000토큰으로 CLI(약 4,100토큰)의 3.7배였다. prefill만 40~50초가 걸렸다.
+- `cs-study tools list --platform discord`를 보면 `terminal`, `computer_use`, `code_execution`, `browser`, `delegation`, `cronjob`, `memory` 등 기본 툴셋 18개가 켜져 있었다. 실제 프롬프트에는 14개 툴셋, 도구 21개가 들어갔다.
+
+**원인**
+- Hermes 툴셋은 플랫폼마다 따로 저장된다(`config.yaml`의 `platform_toolsets.<플랫폼>`). `hermes tools disable`은 `--platform`을 주지 않으면 `cli`만 바꾼다. Discord는 설정한 적이 없어 기본값 그대로였다.
+
+**위험**
+- 허용된 사용자(`DISCORD_ALLOWED_USERS`)만 봇을 쓸 수 있지만, 그 Discord 계정이 탈취되거나 검색 결과를 통한 프롬프트 주입이 있으면 채팅으로 맥의 터미널 명령, 화면 제어, 코드 실행, 예약 작업 생성까지 이어질 수 있다.
+- 실제 피해는 없었다. 테스트 답장들은 `clarify` 외에 도구를 부르지 않았다.
+
+**대응**
+- Discord에는 `web`만 남겼다. `file`도 뺐다. study MCP는 1단계에서 추가한다.
+  ```bash
+  cs-study tools list --platform discord          # 켜진 툴셋 확인
+  cs-study tools disable --platform discord <web 외 툴셋 이름...>
+  ```
+  → 프로필 `config.yaml`: `platform_toolsets.discord: [web]`. gateway를 다시 시작해야 적용된다.
+- 확인
+  - 설정: `cs-study tools list --platform discord`에 `web`만 enabled
+  - 크기: `cs-study prompt-size --platform discord --json` 59,296 B → 11,247 B(−81%)
+  - 실제 요청: Discord 질문의 입력 15,011토큰 → 2,834토큰, 응답 236초 → 40초. gateway 시작 로그에는 프로필별 도구 목록이 없어서, 실제 요청의 입력 크기로 적용 여부를 확인했다.
+- 앞으로: 플랫폼(Discord, cron 등)을 붙이거나 Hermes를 업데이트할 때마다 `tools list --platform <이름>`으로 다시 확인한다(PLAN §6 R15).
+- 근거: `docs/results/00-mac-memory-spike.md` §9.3, §9.6
+
+
+## 7. 워크플로 파일이 무효라 CI가 한 번도 실행되지 않았는데 PR에서 실패로 드러나지 않았다
+
+**증상**
+- 저장소 골격 커밋부터 `main`(3460d40)까지 GitHub Actions의 `ci` 실행(#1~#3)이 모두 job 없이 끝났다. Actions 탭에만 다음 오류가 있었다.
+  ```
+  Invalid workflow file: .github/workflows/ci.yml
+  Unrecognized function: 'hashFiles'  (48행, 58행)
+  ```
+- PR #1 화면에는 실패한 검사가 보이지 않았고 그대로 병합됐다. lint 단계(ruff, 셸 문법, 비밀값 검사 등)도 실제로는 한 번도 돌지 않았다.
+
+**원인**
+- `test`, `docker` job에 `if: hashFiles('mcp_server/...') != ''`를 job 단위로 걸었다. `hashFiles()`는 저장소가 체크아웃된 뒤에만 쓸 수 있어 job 단위 `if:`에서는 허용되지 않는다(step 단위에서만 가능). 표현식 오류가 하나라도 있으면 워크플로 파일 전체가 무효가 되어 다른 job(lint)도 실행되지 않는다.
+- 무효한 워크플로는 job을 만들지 않으므로 PR에 체크가 붙지 않는다. 브랜치 보호에 필수 검사가 없어서 "검사 없음"이 병합을 막지 않았다.
+
+**로컬에서는 왜 통과했나**
+- 로컬 확인은 YAML 파싱과 각 step의 `run:` 스크립트 실행뿐이었다. YAML로서는 문법이 맞고, 스크립트도 맞았다. GitHub 표현식(`${{ }}`)의 문맥 규칙은 YAML 파서가 검사하지 않는다.
+
+**대응**
+- `hashFiles` 조건을 step 단위 `if:`로 옮겼다. 파일이 없으면 "skipped" 메시지를 찍는 step만 돌고 job은 성공한다(PR #2).
+- `main` 브랜치 보호에 `lint`, `test`, `docker` 세 job을 필수 검사로 걸었다. 이제 워크플로가 무효하면 필수 검사가 안 붙어 병합할 수 없다.
+- push 전 확인: `actionlint`(워크플로 문법과 표현식 문맥 검사), `scripts/ci_local.sh`(커밋된 내용만 `.env` 없는 깨끗한 클론에서 lint job 실행). 방법과 GitHub와의 차이는 `docs/ci-local.md`
+- PR을 열면 Checks 탭에 job이 실제로 생겼는지 본다. "검사 없음"은 통과가 아니다.
+- 근거: GitHub Actions 실행 #1~#3 오류 메시지, PR #2 실행에서 세 job 통과(사용자 확인)
