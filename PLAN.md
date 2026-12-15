@@ -291,22 +291,33 @@ cs_study_agent/
 **목표**: Hermes, Ollama, Docker가 맥에서 64K 컨텍스트로 돌아가는지 확인하고 메모리 예산을 확정한다.
 
 작업:
-- [ ] Ollama 설치, `qwen3:8b`와 `qwen3:4b` 받기
-- [ ] 4B급 비교 모델 확정
+- [x] Ollama 설치, `qwen3:8b`와 `qwen3:4b` 받기
+- [x] 4B급 비교 모델 확정: 운영은 `qwen3:4b`(Qwen3-4B-Thinking-2507), 비교 후보는 Qwen3-4B-Instruct-2507(KV 구조 같음, §5.1. Ollama 태그는 3단계에서 확인)
   - 후보의 `config.json`(층 수, KV 헤드 수, head_dim)으로 64K KV 캐시 크기를 계산해서 고른다(R1 참고).
-- [ ] Ollama 환경변수 설정과 기록: `OLLAMA_CONTEXT_LENGTH=64000`, `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_KEEP_ALIVE`, `OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE`
-- [ ] **스파이크 테스트**: 아래 조합에서 `ollama ps`, 메모리, 스왑, 동작 여부를 표로 남긴다.
+- [x] Ollama 환경변수 설정과 기록(실제 값은 컨텍스트 65,536, KV `q8_0`, flash attention 켬. 결과 문서 §2, §6): `OLLAMA_CONTEXT_LENGTH=64000`, `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_KEEP_ALIVE`, `OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE`
+- [x] **스파이크 테스트**: 아래 조합에서 `ollama ps`, 메모리, 스왑, 동작 여부를 표로 남긴다.
   - (8B, 4B) × (KV f16, q8_0)
   - #140179(q8_0에서 멈춤)가 재현되는지 확인한다.
-- [ ] Hermes 설치, `hermes profile create cs-study`, 커스텀 엔드포인트 연결, `hermes prompt-size` 기준값 기록
+- [x] Hermes 설치, `hermes profile create cs-study`, 커스텀 엔드포인트 연결, `hermes prompt-size` 기준값 기록
 - [ ] Docker Desktop 메모리를 4GB로 제한하고 SearXNG를 띄운 뒤 JSON API 확인
-- [ ] Discord 봇 생성, `DISCORD_ALLOWED_USERS` 설정, 홈 채널 지정
-- [ ] 저장소 뼈대 만들기: `.gitignore`, `.env.example`, README 골격, CI 골격
+  - SearXNG와 JSON API는 완료(결과 문서 §8). **4GB 제한은 아직 적용 전**(2026-12-15 확인 시 15.6 GiB). 사용자가 직접 변경한다.
+- [x] Discord 봇 생성, `DISCORD_ALLOWED_USERS` 설정, 홈 채널 지정(결과 문서 §9)
+- [x] 저장소 뼈대 만들기: `.gitignore`, `.env.example`, README 골격, CI 골격
 
 **완료 기준**
 - 표 `docs/results/00-mac-memory-spike.md`가 있다.
 - 선택한 운영 모델로 Hermes CLI에서 `web_search`를 한 번 호출하는 데 성공한다.
 - Discord로 테스트 메시지 1건을 받는다.
+
+**완료 기준 점검 (2026-12-15)**: 세 가지 모두 충족.
+
+| 기준 | 결과 | 근거 |
+|---|---|---|
+| 스파이크 표 | 충족 | `docs/results/00-mac-memory-spike.md` §5, §6 |
+| CLI `web_search` 1회 성공 | 충족. `qwen3-4b-cs`, SearXNG 경유, 도구 0.94초 | 같은 문서 §8.4, `bench/results/mac/searxng/hermes_web_search_evidence.txt` |
+| Discord 테스트 메시지 수신 | 충족. 홈 채널 `#일반`에 `hermes send`로 1건, 멘션 질문 답장 수신 | 같은 문서 §9 |
+
+- 남은 일: Docker Desktop 4GB 제한 적용(위 작업 목록). 완료 기준에는 들어 있지 않아 `v0.0`은 막지 않는다.
 
 ### 1단계: 학습 기록 MCP 서버 최소 기능 (4~5일) → `v0.1`
 **목표**: 도구 4개를 갖춘 `study-mcp`가 stdio와 Streamable HTTP로 동작하고, Hermes에서 호출된다.
@@ -337,10 +348,22 @@ cs_study_agent/
   - `enabled_toolsets`는 `web`과 study MCP만
   - `attach_to_session: true`, 타임존 `Asia/Seoul`
 - [ ] `hermes cron run <id>`로 수동 실행해서 검증하고, 스레드 답장에서 `submit_quiz_answers` 호출 확인
+- [ ] cron 작업의 `enabled_toolsets`에서 `clarify` 제외
+  - 이유: `clarify`는 사람에게 되묻고 답을 기다리는 도구다. 대화형(Discord 멘션)에서는 정상 동작이지만, cron 실행에는 답할 사람이 없다. 0단계 Discord 테스트에서 모호한 질문("답좀")에 모델이 `clarify`를 호출했고, 90초 기다린 뒤(`agent.clarify_timeout` 기본값) 시간 초과로 넘어갔다(`docs/results/00-mac-memory-spike.md` §9.4).
+  - Hermes v1.0.3은 cron 세션에서 `clarify`, `messaging`, `cronjob` 툴셋을 항상 끈다. 작업별 `enabled_toolsets`에 넣어도 다시 켜지지 않는다(`cron/scheduler.py` `_resolve_cron_disabled_toolsets`, 문서 `guides/cron-troubleshooting.md` "Skills that require interactive tools", `developer-guide/cron-internals.md`).
+  - 그래도 작업 정의에는 `clarify`를 명시적으로 넣지 않는다(`web`과 study MCP만). Hermes 동작이 바뀌어도 작업 정의만 보고 판단할 수 있게 하기 위해서다.
+  - 확인할 것: `hermes cron run <id>` 수동 실행 기록에 `clarify` 호출이 없는지 본다. 그리고 `clarify`가 없을 때 모델이 **본문으로 되묻고 끝내지 않는지** 본다. 0단계 테스트에서도 시간 초과 뒤 모델이 본문으로 같은 질문을 다시 했다. 스킬(`cs-daily-lesson`)에 "질문하지 말고 기본값으로 진행한다"는 지시를 넣는다.
 - [ ] cron 작업 실행 시간 상한 설정
   - 이유: 출력 상한 `num_predict`(`ollama/Modelfile.qwen3-4b-cs`, 8192)는 요청 하나만 막는다. 잘리면 Hermes가 이어 쓰기 요청을 보내므로 한 턴 전체는 막지 못한다(`docs/results/00-mac-memory-spike.md` §7.6, `docs/troubleshooting.md` 3번).
   - Hermes cron에 작업별 시간 상한 설정이 있는지 **(확인 필요)**. 없으면 cron 바깥에서 실행 시간을 감시하는 방법을 정한다.
-- [ ] gateway를 상시 실행하는 방법 정하기: 맥 `launchd` 또는 Hermes 기본 서비스 방식 **(확인 필요)**
+- [ ] gateway를 상시 실행하는 방법 정하기: 맥 `launchd` 또는 Hermes 기본 서비스 방식
+  - **0단계에서 확인한 구조(Hermes v1.0.3)**: gateway는 호스트당 하나다. 기본 프로필에서 띄운 gateway(`hermes gateway run`/`install`)가 `profiles/` 아래 모든 프로필을 한 프로세스에서 처리한다(multiplexing, 기본값). `cs-study gateway run`/`install`은 거부된다(종료 코드 78).
+  - 따라서 launchd로 등록한다면 `cs-study`가 아니라 기본 프로필의 `hermes gateway install`을 등록한다. 이때 `cs-study`의 Discord 어댑터와 cron도 그 프로세스가 맡는다.
+  - 주의
+    - 기본 프로필의 모델 설정도 gateway가 읽는다(0단계 측정 때 기본 프로필 모델은 외부 API 모델이었다). 기본 프로필에는 메신저 토큰과 cron 작업을 두지 않거나, 모델을 로컬로 바꾼다.
+    - 같은 봇 토큰을 두 프로필에 넣으면 뒤쪽 어댑터가 `duplicate_credential`로 멈춘다.
+    - 프로필별 gateway(`gateway.standalone: true`, `--force`)는 문서상 임시 호환 경로라 쓰지 않는다.
+  - 근거: Hermes `user-guide/multi-profile-gateways.md` "No new per-agent gateways", "Which agents are served", `docs/results/00-mac-memory-spike.md` §9
 - [ ] 7일 연속 운영하면서 성공, 실패, 소요 시간을 `docs/results/02-daily-run-log.md`에 기록
 
 **완료 기준**
@@ -536,6 +559,7 @@ GPU 세션 런북(`bench/gpu/runbook.md`):
 **비교 모델 후보: Qwen3-4B-Instruct-2507** (0단계 결과로 추가)
 - 0단계에서 맥 운영 모델로 정한 `qwen3:4b`는 Qwen3-4B-Thinking-2507이다. thinking 전용이라 생각을 끌 수 없다(`think: false`를 보내도 추론이 답 본문으로 나옴). Hermes 도구 질문 한 번의 시간 대부분이 reasoning 생성이었다. 근거는 `docs/results/00-mac-memory-spike.md` §7.5.
 - 목적: 같은 크기·같은 컨텍스트(262K)의 non-thinking 모델인 Qwen3-4B-Instruct-2507과 비교한다. thinking 모델과 non-thinking 모델의 **도구 호출 정확도**(위 지표)와 **시간 차이**(시도당 지연, 출력 토큰 수)를 본다.
+  - **퀴즈 답장 같은 대화형 응답 시간**도 비교한다. 0단계 Discord 테스트에서 짧은 질문 하나에 생각 토큰 약 2,300개, 생성만 약 107초가 걸렸다(`docs/results/00-mac-memory-spike.md` §9.3).
 - 운영 모델을 바꿀지는 이 비교 결과로 판단한다. 64K에서의 메모리는 KV 구조가 같아(36층, KV 헤드 8개) Thinking 버전과 같을 것으로 예상하지만, 로드해서 확인한다.
 - Ollama에서 쓸 모델 태그는 확인 필요다.
 
@@ -922,9 +946,11 @@ nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,
 | R12 | **GPU 세션 시간 초과**: 모델 다운로드 지연, 재기동 반복, cron 실행이 예상보다 길어짐 | 비용 초과, 측정 누락 | 런북 구간마다 상한을 두고 넘으면 다음 구간으로 넘어간다. 스크립트는 모두 맥에서 미리 실행해 본다. 구간이 끝날 때마다 결과를 rsync해서 중간에 종료해도 데이터를 잃지 않게 한다. 빼는 순서는 5단계에 적어 둠 |
 | R13 | 컨테이너형 GPU 인스턴스에서 Docker를 못 씀 | `compose.gpu.yaml` 사용 불가 | Ollama와 vLLM을 프로세스로 띄우는 스크립트를 기본으로 하고, compose는 Docker가 되는 환경용으로 둔다. 인스턴스를 고를 때 확인한다 |
 | R14 | **SSH 터널 지연과 끊김.** 지연: 리전이 멀면 Hermes의 LLM 요청마다 RTT가 더해져 GPU 행의 소요 시간이 부풀려진다. 끊김: 실행 도중 끊기면 cron이 실패한다 | 3자 비교 왜곡, cron 실패 | 지연: 가능하면 아시아 리전을 고르고, 세션 시작과 끝에 RTT를 측정해 `run_meta.json`에 기록한다. 비교표에 "LLM 요청 수 × RTT" 추정 오버헤드와 보정 값을 같이 적고, 5% 이상이면 † 표시를 한다(§5.4.3). 벤치마크 스크립트는 모두 GPU 인스턴스 안에서 실행해 터널 영향을 뺀다. 끊김: `ServerAliveInterval`을 설정하거나 autossh를 쓴다. 끊김으로 실패한 실행은 `failed_stage=network`로 따로 집계하고, 엔진 비교용 성공 비율은 네트워크 실패를 뺀 10회가 되도록 다시 실행해서 채운다 |
-| R7 | 비밀값 유출(봇 토큰 등) | 보안 사고 | `.env`만 쓰고 `.gitignore`에 넣는다. `.env.example`에는 키 이름만 둔다. 커밋 전 비밀값 스캔(gitleaks pre-commit 등)도 검토한다 |
+| R7 | 비밀값 유출(봇 토큰 등) | 보안 사고 | `.env`만 쓰고 `.gitignore`에 넣는다. `.env.example`에는 키 이름만 둔다(CI가 값이 든 키를 찾으면 실패). 봇 토큰 등 Hermes 비밀값은 저장소가 아니라 프로필 `.env`(`~/.hermes/profiles/cs-study/.env`)에 둔다. 커밋 전 비밀값 스캔(gitleaks pre-commit 등)도 검토한다 |
 | R8 | Hermes 업데이트로 설정 키나 동작이 바뀜 | 재현성 저하 | 기준 커밋과 버전을 `run_meta.json`과 README에 고정한다. 업데이트 전후로 스모크 테스트를 돌린다 |
 | R9 | 범위가 커짐 | 일정 지연 | 도구 4개, 주제 60개 이하, Open WebUI 연동은 선택 사항. 각 단계의 완료 기준을 넘는 작업은 이슈로만 남긴다 |
+| R15 | **플랫폼별 툴셋 노출**: Hermes 툴셋은 플랫폼마다 따로 설정된다. CLI에서 줄인 설정은 Discord에 적용되지 않아, Discord에는 기본 툴셋 18개(`terminal`, `computer_use`, `code_execution` 등)가 켜져 있었다(0단계에서 발견) | 채팅으로 터미널·화면 제어 도구 실행(허용된 사용자의 계정 탈취나 프롬프트 주입 시), 입력이 약 15K 토큰으로 커져 응답 지연 | Discord는 `web`만 켠다(`platform_toolsets.discord: [web]`, 1단계에서 study MCP만 추가). 새 플랫폼이나 cron을 붙일 때마다 `tools list --platform <이름>`과 `prompt-size --platform <이름>`으로 확인한다. Hermes 업데이트 후에도 다시 확인한다(R8). `docs/troubleshooting.md` 6번 |
+| R16 | **CI가 조용히 안 도는 상태**: 워크플로 파일이 문법상 무효면 job이 하나도 실행되지 않는다. 필수 검사가 없으면 PR 화면에 실패로 드러나지 않는다(0단계에서 발견) | 검사가 있다고 믿고 잘못된 변경을 병합 | `main` 브랜치 보호에 lint/test/docker 세 job을 필수 검사로 건다(적용함). push 전 `actionlint`와 `scripts/ci_local.sh`로 확인한다(`docs/ci-local.md`). `docs/troubleshooting.md` 7번 |
 
 ---
 
@@ -1033,9 +1059,9 @@ build/
 처리 시점은 [0단계] 또는 [5단계 준비]로 표시했다.
 
 1. [0단계] ~~웹 검색과 추출을 따로 지정하는 정확한 설정 키~~ **확인 완료(2026-12-15)**: `web.search_backend`, `web.extract_backend`, SearXNG 주소는 `SEARXNG_URL`. §0.5와 `docs/results/00-mac-memory-spike.md` §8 참고
-2. [0단계] qwen3:8b를 Ollama에서 64K로 설정했을 때의 품질과 실제 메모리 사용량
+2. [0단계] ~~qwen3:8b를 Ollama에서 64K로 설정했을 때의 품질과 실제 메모리 사용량~~ **확인 완료(2026-12-14)**: Ollama가 8B를 학습 컨텍스트 40,960으로 제한해 맥에서는 쓰지 않는다. 8B 64K는 5단계 vLLM에서 검증한다(결과 문서 §6)
 3. [0단계] 4B급 비교 모델의 KV 캐시 크기를 계산해서 최종 선정
-4. [0단계] 맥에서 gateway를 상시 실행하는 권장 방식(launchd 등)
+4. [0단계 → 2단계] 맥에서 gateway를 상시 실행하는 권장 방식(launchd 등). **구조 확인(2026-12-15)**: 호스트당 gateway 하나, 기본 프로필 gateway가 모든 프로필을 처리한다(2단계 작업 목록 참고). launchd 등록 방식 결정은 2단계에서 한다.
 5. [0단계] Open WebUI 등 다른 클라이언트가 Streamable HTTP MCP 서버에 붙는 방식
 6. [0단계] Hermes를 컨테이너로 실행할 때의 메모리 사용량
 7. [5단계 준비] RunPod와 Vast.ai의 GPU 시간당 단가와 스토리지 요금
