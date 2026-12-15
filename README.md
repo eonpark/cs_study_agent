@@ -48,7 +48,7 @@ Hermes Agent 위에서 로컬 LLM으로 도는 CS 공부 도우미. 학습 상�
 - 준비물: macOS, Ollama, Docker Desktop, Hermes Agent, Discord 봇
 - 운영 모델 만들기: `ollama create qwen3-4b-cs -f ollama/Modelfile.qwen3-4b-cs`
 - SearXNG 띄우기: `cp .env.example .env`, `.env`에 `SEARXNG_SECRET` 입력(예: `openssl rand -hex 32`), `docker compose up -d`
-- Hermes 프로필 웹 검색: `web.search_backend: searxng`, 프로필 `.env`에 `SEARXNG_URL=http://127.0.0.1:8888`
+- Hermes 프로필 웹 검색: `web.search_backend: searxng`, `web.keyless_fallback: false`, 프로필 `.env`에 `SEARXNG_URL=http://127.0.0.1:8888`
 
 ## 6. MCP 서버 (study-mcp)
 
