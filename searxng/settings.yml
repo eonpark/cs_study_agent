@@ -2,6 +2,10 @@
 # server.secret_key는 여기 적지 않는다. compose.yaml이 .env의 SEARXNG_SECRET으로 넣는다.
 use_default_settings: true
 
+general:
+  # wikipedia, wikidata 엔진이 요구한다. Wikimedia API 요청에 연락처로 붙는다(이메일 대신 저장소 URL).
+  contact_url: https://github.com/eonpark/cs_study_agent
+
 server:
   # 로컬 전용 인스턴스라 봇 제한(limiter, valkey 필요)과 이미지 프록시를 끈다.
   limiter: false
